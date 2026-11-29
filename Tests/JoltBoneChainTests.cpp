@@ -307,13 +307,29 @@ static void TestBoneChainComponent()
   }
 }
 
-void RunBoneChainTests()
-{
-  BeginGroup("bonechain");
+PL_CREATE_SIMPLE_TEST_GROUP(JoltBoneChain);
 
+PL_CREATE_SIMPLE_TEST(JoltBoneChain, ChainHangs)
+{
   TestChainHangs();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltBoneChain, ChainStiffnessAndAngle)
+{
   TestChainStiffnessAndAngle();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltBoneChain, ChainMotion)
+{
   TestChainMotion();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltBoneChain, ChainCollides)
+{
   TestChainCollides();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltBoneChain, BoneChainComponent)
+{
   TestBoneChainComponent();
 }

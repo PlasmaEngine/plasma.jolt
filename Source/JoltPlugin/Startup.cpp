@@ -37,6 +37,10 @@ PL_BEGIN_SUBSYSTEM_DECLARATION(Jolt, JoltPlugin)
   {
     plResourceManager::SetResourceTypeMissingFallback<plJoltMeshResource>(plJoltMeshResourceHandle());
     plResourceManager::SetResourceTypeMissingFallback<plJoltDestructibleMeshResource>(plJoltDestructibleMeshResourceHandle());
+
+    // Cloth and collision mesh resources hold Jolt objects, which are freed through the allocator that plJoltCore::Shutdown() removes.
+    plResourceManager::FreeAllUnusedResources();
+
     plJoltCore::Shutdown();
 
     plJoltMeshResource::CleanupDynamicPluginReferences();

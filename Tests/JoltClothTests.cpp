@@ -1,9 +1,11 @@
 #include "JoltTestSupport.h"
+#include <TestFramework/Utilities/TestLogInterface.h>
 #include <Foundation/IO/MemoryStream.h>
 #include <Foundation/IO/OSFile.h>
 #include <Foundation/Threading/TaskSystem.h>
 #include <Foundation/Time/Stopwatch.h>
 #include <Foundation/Utilities/AssetFileHeader.h>
+#include <Foundation/Utilities/CommandLineOptions.h>
 #include <Core/ResourceManager/ResourceManager.h>
 #include <Foundation/Configuration/CVar.h>
 #include <JoltPlugin/CharacterCloth/JoltBoneChainComponent.h>
@@ -18,6 +20,10 @@
 #include <RendererCore/Meshes/MeshResourceDescriptor.h>
 
 using namespace JoltTest;
+
+plCommandLineOptionString opt_JoltClothStressFile("_JoltTest", "-joltClothStressFile", "Runs the cloth stress test on this transformed cloth asset (a .plBinJoltCloth file).", "");
+plCommandLineOptionString opt_JoltClothBaseline("_JoltTest", "-joltClothBaseline", "A baseline file the cloth stress run is compared with.", "");
+plCommandLineOptionBool opt_JoltClothWriteBaseline("_JoltTest", "-joltClothWriteBaseline", "Writes the cloth stress run to the baseline file instead of comparing with it.", false);
 
 namespace
 {
@@ -312,7 +318,7 @@ static void TestMaxDistanceHoldsOnSpinningJoint()
       MeasureCloth(cape, instance, spinning);
   }
 
-  std::printf("  spinning joint: largest overshoot %.4f m, largest edge stretch %.1f %%\n", measure.m_fMaxOvershoot, spinning.m_fMaxStretch * 100.0f);
+  plTestFramework::Output(plTestOutput::Message, "spinning joint: largest overshoot %.4f m, largest edge stretch %.1f %%", measure.m_fMaxOvershoot, spinning.m_fMaxStretch * 100.0f);
 
   Check(measure.m_bFinite, "all particle positions stay finite");
   CheckNear(measure.m_fMaxOvershoot, 0.0f, 0.0005f, "no particle leaves its max distance, at rest or spinning");
@@ -617,7 +623,7 @@ static void TestBodyColliders()
 
   const plUInt32 uiInsideWith = CountInsideLeg(withCollider);
   const plUInt32 uiInsideOther = CountInsideLeg(other);
-  std::printf("  body collider: %u particles inside the leg with the collider, %u for the garment without\n", uiInsideWith, uiInsideOther);
+  plTestFramework::Output(plTestOutput::Message, "body collider: %u particles inside the leg with the collider, %u for the garment without", uiInsideWith, uiInsideOther);
 
   Check(uiInsideWith == 0, "no particle of the garment is inside its leg collider");
   Check(uiInsideOther > 0, "a garment without that collider is not pushed by it");
@@ -686,7 +692,7 @@ static void TestWorldCollision()
         ++uiOnTable;
     }
 
-    std::printf("  world collision %s: %u particles on the table, %u inside it\n", uiMode == 0 ? "Static" : "None", uiOnTable, uiInsideTable);
+    plTestFramework::Output(plTestOutput::Message, "world collision %s: %u particles on the table, %u inside it", uiMode == 0 ? "Static" : "None", uiOnTable, uiInsideTable);
 
     if (uiMode == 0)
     {
@@ -1007,7 +1013,7 @@ static void TestCostAndParallelStepping()
   };
   const Size sizes[3] = {{14, 18}, {20, 30}, {40, 50}};
 
-  std::printf("  cloth cost   particles  constraints  serial ms/step  16 garments serial ms  16 garments parallel ms\n");
+  plTestFramework::Output(plTestOutput::Message, "cloth cost   particles  constraints  serial ms/step  16 garments serial ms  16 garments parallel ms");
 
   for (const Size& size : sizes)
   {
@@ -1083,7 +1089,7 @@ static void TestCostAndParallelStepping()
     const double fSerialPerFrame = serialTime.GetMilliseconds() / uiFrames;
     const double fParallelPerFrame = parallelTime.GetMilliseconds() / uiFrames;
 
-    std::printf("               %9u  %11u  %14.3f  %21.3f  %23.3f\n", cape.m_Desc.GetParticleCount(), cape.m_Setup.m_uiNumConstraints, fSerialPerGarment, fSerialPerFrame, fParallelPerFrame);
+    plTestFramework::Output(plTestOutput::Message, "             %9u  %11u  %14.3f  %21.3f  %23.3f", cape.m_Desc.GetParticleCount(), cape.m_Setup.m_uiNumConstraints, fSerialPerGarment, fSerialPerFrame, fParallelPerFrame);
 
     Check(bFinite, "serial and parallel stepping both stay finite");
     CheckNear(fMaxDifference, 0.0f, 1.0e-4f, "a garment stepped on a worker thread matches the same garment stepped serially");
@@ -1631,7 +1637,7 @@ static void TestStressTest()
   auto Print = [](const char* szWhat, const plJoltClothStressResult& result)
   {
     const plJoltClothStressFrame& worst = result.m_Worst;
-    std::printf("  stress %-22s stretch %5.1f %%  overshoot %.4f m  inside %3u  speed %5.1f m/s  solve %.3f ms  failed frames %u of %u\n", szWhat, worst.m_fStretch * 100.0f, worst.m_fOvershoot, worst.m_uiInsideBody, worst.m_fRelativeSpeed, worst.m_fSolveMs, result.m_uiFailedFrames, result.m_Frames.GetCount());
+    plTestFramework::Output(plTestOutput::Message, "stress %-22s stretch %5.1f %%  overshoot %.4f m  inside %3u  speed %5.1f m/s  solve %.3f ms  failed frames %u of %u", szWhat, worst.m_fStretch * 100.0f, worst.m_fOvershoot, worst.m_uiInsideBody, worst.m_fRelativeSpeed, worst.m_fSolveMs, result.m_uiFailedFrames, result.m_Frames.GetCount());
   };
 
   plJoltClothStressScriptOptions options;
@@ -1715,10 +1721,11 @@ static void TestStressTest()
   Check(test.GetJolt().GetJoltSystem()->GetNumBodies() == uiBodies, "the script leaves no body behind");
 }
 
-void RunClothStressFile(const char* szClothFile, const char* szBaselineFile, bool bWriteBaseline)
+/// Runs the cloth stress test's motion script on a transformed cloth asset (a .plBinJoltCloth file).
+///
+/// With a baseline file the run is also compared with it, or written to it when bWriteBaseline is set.
+static void RunClothStressFile(const char* szClothFile, const char* szBaselineFile, bool bWriteBaseline)
 {
-  BeginGroup("cloth stress");
-
   // a transformed cloth asset: the asset header, the file version, then the cloth
   plJoltClothDescriptor desc;
 
@@ -1728,7 +1735,7 @@ void RunClothStressFile(const char* szClothFile, const char* szBaselineFile, boo
 
     if (file.Open(szClothFile, plFileOpenMode::Read).Failed())
     {
-      std::printf("  cannot open '%s'\n", szClothFile);
+      plTestFramework::Output(plTestOutput::Message, "cannot open '%s'", szClothFile);
       Check(false, "the cloth file opens");
       return;
     }
@@ -1770,12 +1777,12 @@ void RunClothStressFile(const char* szClothFile, const char* szBaselineFile, boo
   }
 
   const plJoltClothStressFrame& worst = result.m_Worst;
-  std::printf("  %u particles, %u triangles, %u collider(s), %u frames\n", desc.GetParticleCount(), desc.GetTriangleCount(), desc.m_Colliders.GetCount(), result.m_Frames.GetCount());
-  std::printf("  stretch            %6.1f %%   gate %.0f %% for longer than %.2f s, or %.0f %% at any time\n", worst.m_fStretch * 100.0f, gates.m_fMaxStretch * 100.0f, gates.m_fStretchGraceTime, gates.m_fMaxStretchPeak * 100.0f);
-  std::printf("  beyond max distance %.4f m   gate %.4f m\n", worst.m_fOvershoot, gates.m_fMaxOvershoot);
-  std::printf("  inside the body    %6u     gate %u particles\n", worst.m_uiInsideBody, gates.m_uiMaxInsideBody);
-  std::printf("  speed against body %6.1f m/s gate %.1f m/s\n", worst.m_fRelativeSpeed, gates.m_fMaxRelativeSpeed);
-  std::printf("  solve              %6.3f ms  gate %.2f ms\n", worst.m_fSolveMs, gates.m_fMaxSolveMs);
+  plTestFramework::Output(plTestOutput::Message, "%u particles, %u triangles, %u collider(s), %u frames", desc.GetParticleCount(), desc.GetTriangleCount(), desc.m_Colliders.GetCount(), result.m_Frames.GetCount());
+  plTestFramework::Output(plTestOutput::Message, "stretch            %6.1f %%   gate %.0f %% for longer than %.2f s, or %.0f %% at any time", worst.m_fStretch * 100.0f, gates.m_fMaxStretch * 100.0f, gates.m_fStretchGraceTime, gates.m_fMaxStretchPeak * 100.0f);
+  plTestFramework::Output(plTestOutput::Message, "beyond max distance %.4f m   gate %.4f m", worst.m_fOvershoot, gates.m_fMaxOvershoot);
+  plTestFramework::Output(plTestOutput::Message, "inside the body    %6u     gate %u particles", worst.m_uiInsideBody, gates.m_uiMaxInsideBody);
+  plTestFramework::Output(plTestOutput::Message, "speed against body %6.1f m/s gate %.1f m/s", worst.m_fRelativeSpeed, gates.m_fMaxRelativeSpeed);
+  plTestFramework::Output(plTestOutput::Message, "solve              %6.3f ms  gate %.2f ms", worst.m_fSolveMs, gates.m_fMaxSolveMs);
 
   // where in the script the worst values are: the parts of the script by the time they start at
   {
@@ -1813,7 +1820,7 @@ void RunClothStressFile(const char* szClothFile, const char* szBaselineFile, boo
       const plUInt32 a = part.m_uiStretchedEdge[0];
       const plUInt32 b = part.m_uiStretchedEdge[1];
 
-      std::printf("    %-17s stretch %6.1f %%  inside %3u  speed %5.1f m/s  failed frames %3u  edge %u-%u, %.1f cm long, max distance %.1f and %.1f cm\n", s_Parts[p].m_szName, part.m_fStretch * 100.0f, part.m_uiInsideBody, part.m_fRelativeSpeed, uiFailed, a, b, (desc.m_Positions[a] - desc.m_Positions[b]).GetLength() * 100.0f, desc.m_MaxDistance[a] * 100.0f, desc.m_MaxDistance[b] * 100.0f);
+      plTestFramework::Output(plTestOutput::Message, "  %-17s stretch %6.1f %%  inside %3u  speed %5.1f m/s  failed frames %3u  edge %u-%u, %.1f cm long, max distance %.1f and %.1f cm", s_Parts[p].m_szName, part.m_fStretch * 100.0f, part.m_uiInsideBody, part.m_fRelativeSpeed, uiFailed, a, b, (desc.m_Positions[a] - desc.m_Positions[b]).GetLength() * 100.0f, desc.m_MaxDistance[a] * 100.0f, desc.m_MaxDistance[b] * 100.0f);
     }
   }
 
@@ -1827,7 +1834,7 @@ void RunClothStressFile(const char* szClothFile, const char* szBaselineFile, boo
     const plVec3& vPosition = desc.m_Positions[p];
     const char* szJoint = frame.m_uiInsideShape < desc.m_Colliders.GetCount() ? desc.m_Colliders[frame.m_uiInsideShape].m_sJoint.GetData() : "?";
 
-    std::printf("    first inside the body at %.2f s: particle %u, bound at (%.3f, %.3f, %.3f), max distance %.1f cm, in the shape of joint '%s'\n", frame.m_fTime, p, vPosition.x, vPosition.y, vPosition.z, desc.m_MaxDistance[p] * 100.0f, szJoint);
+    plTestFramework::Output(plTestOutput::Message, "  first inside the body at %.2f s: particle %u, bound at (%.3f, %.3f, %.3f), max distance %.1f cm, in the shape of joint '%s'", frame.m_fTime, p, vPosition.x, vPosition.y, vPosition.z, desc.m_MaxDistance[p] * 100.0f, szJoint);
     break;
   }
 
@@ -1835,7 +1842,7 @@ void RunClothStressFile(const char* szClothFile, const char* szBaselineFile, boo
   result.GetSuggestions(suggestions);
   for (const plString& sSuggestion : suggestions)
   {
-    std::printf("  -> %s\n", sSuggestion.GetData());
+    plTestFramework::Output(plTestOutput::Message, "-> %s", sSuggestion.GetData());
   }
 
   Check(result.Passed(), "the cloth passes every gate of the stress test");
@@ -1878,7 +1885,7 @@ void RunClothStressFile(const char* szClothFile, const char* szBaselineFile, boo
   plStringBuilder sWhy;
   const bool bWorse = result.IsWorseThan(baseline, 0.2f, sWhy);
   if (bWorse)
-    std::printf("  worse than the baseline: %s\n", sWhy.GetData());
+    plTestFramework::Output(plTestOutput::Message, "worse than the baseline: %s", sWhy.GetData());
 
   Check(!bWorse, "the cloth is no worse than its baseline");
 }
@@ -1917,37 +1924,140 @@ static void TestStressFileRunner()
   RunClothStressFile(sClothFile, sBaselineFile, true);
   RunClothStressFile(sClothFile, sBaselineFile, false);
 
-  BeginGroup("cloth");
   Check(plOSFile::ExistsFile(sBaselineFile), "the runner leaves a baseline file next to the cloth");
 
   plOSFile::DeleteFile(sClothFile).IgnoreResult();
   plOSFile::DeleteFile(sBaselineFile).IgnoreResult();
 }
 
-void RunClothTests()
-{
-  BeginGroup("cloth");
+PL_CREATE_SIMPLE_TEST_GROUP(JoltCloth);
 
+PL_CREATE_SIMPLE_TEST(JoltCloth, BuilderWeldsSeams)
+{
   TestBuilderWeldsSeams();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, BuilderBindsToProxy)
+{
   TestBuilderBindsToProxy();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, ImportedMasks)
+{
+  // asking for a garment the mesh does not have is logged as an error
+  plTestLogInterface log;
+  plTestLogSystemScope logScope(&log, true);
+  log.ExpectMessage("The mesh has no cloth piece to build from", plLogMsgType::ErrorMsg, 1);
+
   TestImportedMasks();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, SkeletonColliders)
+{
   TestSkeletonColliders();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, FitCollidersFromSkin)
+{
   TestFitCollidersFromSkin();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, BoneChainStandIn)
+{
   TestBoneChainStandIn();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, PaintedMaps)
+{
   TestPaintedMaps();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, MapTools)
+{
   TestMapTools();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, DescriptorRoundTrip)
+{
   TestDescriptorRoundTrip();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, MaxDistanceHoldsOnSpinningJoint)
+{
   TestMaxDistanceHoldsOnSpinningJoint();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, Teleport)
+{
   TestClothTeleport();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, FrameRateIndependence)
+{
   TestFrameRateIndependence();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, ScaledAndMirroredBindSpace)
+{
   TestScaledAndMirroredBindSpace();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, Backstop)
+{
   TestBackstop();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, BodyColliders)
+{
   TestBodyColliders();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, WorldCollision)
+{
   TestWorldCollision();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, InstanceChurn)
+{
   TestInstanceChurn();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, Component)
+{
   TestComponent();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, LodAndBudget)
+{
   TestLodAndBudget();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, StressTest)
+{
   TestStressTest();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, CostAndParallelStepping)
+{
   TestCostAndParallelStepping();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCloth, StressFileRunner)
+{
   TestStressFileRunner();
+}
+
+/// Runs the stress test on the cloth file given with -joltClothStressFile. Without it the test does nothing.
+///
+/// -joltClothBaseline names a baseline file the run is compared with; -joltClothWriteBaseline writes that file instead.
+PL_CREATE_SIMPLE_TEST(JoltCloth, StressFile)
+{
+  const plString sClothFile = opt_JoltClothStressFile.GetOptionValue(plCommandLineOption::LogMode::Never);
+  if (sClothFile.IsEmpty())
+    return;
+
+  const plString sBaselineFile = opt_JoltClothBaseline.GetOptionValue(plCommandLineOption::LogMode::Never);
+  const bool bWriteBaseline = opt_JoltClothWriteBaseline.GetOptionValue(plCommandLineOption::LogMode::Never);
+
+  RunClothStressFile(sClothFile, sBaselineFile.IsEmpty() ? nullptr : sBaselineFile.GetData(), bWriteBaseline);
 }
