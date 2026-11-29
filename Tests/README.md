@@ -17,6 +17,10 @@ SDK that has been built for the same configuration, including `TestFramework`.
 
 # The soak scene: 600 s under the Debug allocator is the R0 gate
 ./Tests/Run-JoltTests.ps1 -Configuration Debug -Filter JoltSoak -SoakSeconds 600
+
+# The cloth stress test on a transformed cloth asset; write a baseline once, then compare later runs with it
+./Tests/Run-JoltTests.ps1 -Configuration Release -Filter JoltCloth -ClothStressFile Cape.plBinJoltCloth -ClothBaseline Cape.plClothBaseline -WriteClothBaseline
+./Tests/Run-JoltTests.ps1 -Configuration Release -Filter JoltCloth -ClothStressFile Cape.plBinJoltCloth -ClothBaseline Cape.plClothBaseline
 ```
 
 By hand: `plasmabuild build JoltTest -p Windows -a x64 -c Development`, put the engine's `Binaries/Windows_Development` on `PATH`
@@ -47,6 +51,8 @@ Messages the plugin logs as errors on purpose (a rejected capsule, ragdolls with
 | `JoltBuoyancy` | `JoltBuoyancyTests.cpp` | A boat on a flat test water module, and its height at 30, 60 and 144 fps |
 | `JoltCharacter` | `JoltCharacterTests.cpp` | Standing, walking, low and high steps, gentle and steep ramps, a moving platform, teleporting |
 | `JoltLifecycle` | `JoltLifecycleTests.cpp` | Actor churn, sleeping actors being deleted, ragdoll component churn, world teardown |
+| `JoltCloth` | `JoltClothTests.cpp` | The cloth builder (seams, proxy binding, imported masks, skeleton and skin-fitted colliders), painted maps and map tools, the descriptor round trip, max distance, backstop, body and world collision, teleporting, frame rate independence, the component with LOD and tier budgets, bone chain stand-ins, the stress test and its file runner. `StressFile` does nothing without `-joltClothStressFile` |
+| `JoltBoneChain` | `JoltBoneChainTests.cpp` | A hanging chain, stiffness and angle limits, motion, collision, the bone chain component |
 | `JoltSoak` | `JoltStressScene.cpp` | Does nothing without `-joltSoakSeconds`. Spawns and deletes bodies, creates and deletes breakable joints and ragdoll components, keeps a character walking and sweeps box overlaps and ray casts over a 200 m square |
 
 ## Open defects

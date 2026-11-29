@@ -8,6 +8,8 @@
   Exit code 0 means every regression check passed. Checks for roadmap bugs that are still open are reported as warnings and listed
   at the end of the run; -StrictDefects fails the run on them.
   -SoakSeconds runs the soak scene as well (600 is the R0 gate, use the Debug configuration).
+  -ClothStressFile runs the cloth stress test on a transformed cloth asset (a .plBinJoltCloth file). -ClothBaseline names a baseline
+  file the run is compared with, and -WriteClothBaseline writes that file instead.
 
 .EXAMPLE
   ./Tests/Run-JoltTests.ps1 -SdkRoot E:\PlasmaTech\PlasmaEngine2
@@ -21,6 +23,9 @@ param(
   [string]$Configuration = 'Development',
   [string]$Filter = '',
   [int]$SoakSeconds = 0,
+  [string]$ClothStressFile = '',
+  [string]$ClothBaseline = '',
+  [switch]$WriteClothBaseline,
   [switch]$StrictDefects,
   [switch]$SkipBuild,
   [string]$OutputDirectory = ''
@@ -60,6 +65,9 @@ try {
   if ($Filter) { $arguments += @('-filter', $Filter) }
   if ($StrictDefects) { $arguments += '-joltStrictDefects' }
   if ($SoakSeconds -gt 0) { $arguments += @('-joltSoakSeconds', $SoakSeconds) }
+  if ($ClothStressFile) { $arguments += @('-joltClothStressFile', $ClothStressFile) }
+  if ($ClothBaseline) { $arguments += @('-joltClothBaseline', $ClothBaseline) }
+  if ($WriteClothBaseline) { $arguments += '-joltClothWriteBaseline' }
 
   & $exe @arguments
   $code = $LASTEXITCODE

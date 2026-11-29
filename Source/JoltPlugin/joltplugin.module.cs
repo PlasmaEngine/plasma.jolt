@@ -18,5 +18,13 @@ public class JoltPluginModule : ModuleRules
         {
             AdditionalLinkerFlags.Add("-Wl,-Bsymbolic");
         }
+
+        // On macOS dyld coalesces exported weak definitions (Jolt's inline templates) across images, and the host's copy wins,
+        // calling into the host's Jolt globals (a null allocator in the headless tests). Not exporting Jolt from the plugin binds
+        // its references to its own copy, as -Bsymbolic does on Linux.
+        if (context.Platform == TargetPlatform.Mac)
+        {
+            AdditionalLinkerFlags.Add("-Wl,-unexported_symbol,*3JPH*");
+        }
     }
 }
