@@ -201,6 +201,45 @@ static void TestTeleport()
   Check(walker.IsOnGround(), "the character is on the ground after teleporting");
 }
 
+/// Teleporting before the Jolt character exists (simulation not started yet) moves the owner, and the character starts there.
+static void TestTeleportBeforeSimulationStarted()
+{
+  Walker walker;
+  walker.m_World.AddFloor();
+
+  {
+    PL_LOCK(walker.m_World.GetWorld().GetWriteMarker());
+    walker.m_pCharacter->TeleportCharacter(plVec3(20.0f, 20.0f, 0.02f));
+  }
+
+  walker.m_World.Step(60);
+
+  const plVec3 vPos = walker.Position();
+  CheckNear(vPos.x, 20.0f, 0.2f, "the character starts at the teleport target");
+  Check(walker.IsOnGround(), "the character is on the ground after teleporting before the simulation started");
+}
+
+/// Teleporting a deactivated character (its Jolt character is destroyed) moves the owner, and the character resumes there.
+static void TestTeleportWhileDeactivated()
+{
+  Walker walker;
+  walker.m_World.AddFloor();
+  walker.m_World.Step(30);
+
+  {
+    PL_LOCK(walker.m_World.GetWorld().GetWriteMarker());
+    walker.m_pCharacter->SetActiveFlag(false);
+    walker.m_pCharacter->TeleportCharacter(plVec3(-20.0f, 20.0f, 0.02f));
+    walker.m_pCharacter->SetActiveFlag(true);
+  }
+
+  walker.m_World.Step(60);
+
+  const plVec3 vPos = walker.Position();
+  CheckNear(vPos.x, -20.0f, 0.2f, "the reactivated character is at the teleport target");
+  Check(walker.IsOnGround(), "the reactivated character is on the ground");
+}
+
 PL_CREATE_SIMPLE_TEST_GROUP(JoltCharacter);
 
 PL_CREATE_SIMPLE_TEST(JoltCharacter, StandsOnFloor)
@@ -241,4 +280,14 @@ PL_CREATE_SIMPLE_TEST(JoltCharacter, MovingPlatformCarriesCharacter)
 PL_CREATE_SIMPLE_TEST(JoltCharacter, Teleport)
 {
   TestTeleport();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCharacter, TeleportBeforeSimulationStarted)
+{
+  TestTeleportBeforeSimulationStarted();
+}
+
+PL_CREATE_SIMPLE_TEST(JoltCharacter, TeleportWhileDeactivated)
+{
+  TestTeleportWhileDeactivated();
 }

@@ -163,6 +163,9 @@ void plJoltCharacterControllerComponent::SetStrength(float fStrength)
 
 plResult plJoltCharacterControllerComponent::TryChangeShape(JPH::Shape* pNewShape)
 {
+  if (m_pCharacter == nullptr)
+    return PL_FAILURE;
+
   plJoltBroadPhaseLayerFilter broadphaseFilter(plPhysicsShapeType::Static | plPhysicsShapeType::Dynamic);
   plJoltObjectLayerFilter objectFilter(m_uiCollisionLayer);
 
@@ -181,6 +184,9 @@ plResult plJoltCharacterControllerComponent::TryChangeShape(JPH::Shape* pNewShap
 
 void plJoltCharacterControllerComponent::RawMoveWithVelocity(const plVec3& vVelocity, float fMaxStairStepUp, float fMaxStepDown)
 {
+  if (m_pCharacter == nullptr)
+    return;
+
   plJoltWorldModule* pModule = GetWorld()->GetModule<plJoltWorldModule>();
 
   plJoltBroadPhaseLayerFilter broadphaseFilter(plPhysicsShapeType::Static | plPhysicsShapeType::Dynamic);
@@ -215,6 +221,14 @@ void plJoltCharacterControllerComponent::RawMoveToPosition(const plVec3& vTarget
 
 void plJoltCharacterControllerComponent::TeleportToPosition(const plVec3& vGlobalFootPos)
 {
+  if (m_pCharacter == nullptr)
+  {
+    // the Jolt character only exists between OnSimulationStarted() and OnDeactivated();
+    // move the owner instead, OnSimulationStarted() creates the character at the owner's position
+    GetOwner()->SetGlobalPosition(vGlobalFootPos);
+    return;
+  }
+
   m_pCharacter->SetPosition(plJoltConversionUtils::ToVec3(vGlobalFootPos));
 
   plJoltBroadPhaseLayerFilter broadphaseFilter(plPhysicsShapeType::Static | plPhysicsShapeType::Dynamic);
@@ -227,6 +241,9 @@ void plJoltCharacterControllerComponent::TeleportToPosition(const plVec3& vGloba
 
 bool plJoltCharacterControllerComponent::StickToGround(float fMaxDist)
 {
+  if (m_pCharacter == nullptr)
+    return false;
+
   if (m_pCharacter->GetGroundState() != JPH::CharacterBase::EGroundState::InAir || m_pCharacter->GetGroundState() != JPH::CharacterBase::EGroundState::NotSupported)
     return false;
 
