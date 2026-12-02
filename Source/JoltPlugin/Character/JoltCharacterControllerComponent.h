@@ -99,6 +99,9 @@ public:
   float GetMass() const { return m_fMass; }
 
   /// \brief Teleports the character to the destination position, even if it would get stuck there.
+  ///
+  /// Before the simulation has started (or after deactivation) there is no Jolt character yet,
+  /// so only the owner object is moved and the character is later created at that position.
   void TeleportToPosition(const plVec3& vGlobalFootPos);
 
 private:
