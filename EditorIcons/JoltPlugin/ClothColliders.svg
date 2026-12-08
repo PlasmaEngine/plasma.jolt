@@ -1,7 +1,1 @@
-<svg width="800px" height="800px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#ffffff">
-  <!-- a capsule -->
-  <rect x="4" y="4" width="7" height="16" rx="3.5" stroke="#ffffff" stroke-width="1.8"/>
-  <!-- cloth draped next to it -->
-  <path d="M14.5 4.5C16.5 8 13.5 11 15.5 14.5C16.8 16.8 15.2 18.4 16 20" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M19 4.5C21 8 18 11 20 14.5C21.3 16.8 19.7 18.4 20.5 20" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g fill="none" stroke="#ffffff" stroke-width="1.25" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z" fill="#ffffff" fill-opacity="0.2"/><path d="M8 5v6"/></g></svg>
