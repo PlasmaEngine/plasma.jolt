@@ -82,7 +82,7 @@ JPH::JobSystem* plJoltCore::GetJoltJobSystem()
   {
     if (s_pJobSystemPL == nullptr)
     {
-      s_pJobSystemPL = PL_NEW(plFoundation::GetAlignedAllocator(), plJoltJobSystem, JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers);
+      s_pJobSystemPL = PL_NEW(plFoundation::GetDefaultAllocator(), plJoltJobSystem, JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers);
     }
 
     return s_pJobSystemPL.Borrow();
@@ -207,7 +207,7 @@ void plJoltCore::LoadImpulseTypes()
 void plJoltCore::Startup()
 {
   s_pAllocator = PL_DEFAULT_NEW(plProxyAllocator, "Jolt-Core", plFoundation::GetDefaultAllocator());
-  s_pAllocatorAligned = PL_DEFAULT_NEW(plProxyAllocator, "Jolt-Core-Aligned", plFoundation::GetAlignedAllocator());
+  s_pAllocatorAligned = PL_DEFAULT_NEW(plProxyAllocator, "Jolt-Core-Aligned", plFoundation::GetDefaultAllocator());
 
   JPH::Trace = JoltTraceFunc;
   JPH_IF_ENABLE_ASSERTS(JPH::AssertFailed = JoltAssertFailed);

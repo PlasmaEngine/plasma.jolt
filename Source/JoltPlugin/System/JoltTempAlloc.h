@@ -14,7 +14,7 @@ class plJoltTempAlloc : public JPH::TempAllocator
 {
 public:
   plJoltTempAlloc(const char* szName)
-    : m_ProxyAlloc(szName, plFoundation::GetAlignedAllocator())
+    : m_ProxyAlloc(szName, plFoundation::GetDefaultAllocator())
   {
     AddChunk(0);
     m_uiCurChunkIdx = 0;
