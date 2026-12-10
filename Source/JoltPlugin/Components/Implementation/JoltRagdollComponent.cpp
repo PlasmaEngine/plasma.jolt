@@ -702,7 +702,7 @@ void plJoltRagdollComponent::OnMsgAnimationPoseGeneration(plMsgInjectPoseCommand
     }
     else
     {
-      m_pSkeletonPose = PL_NEW(plFoundation::GetAlignedAllocator(), JPH::SkeletonPose);
+      m_pSkeletonPose = PL_NEW(plFoundation::GetDefaultAllocator(), JPH::SkeletonPose);
     }
   }
 

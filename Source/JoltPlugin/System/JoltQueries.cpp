@@ -290,7 +290,7 @@ public:
 class plJoltShapeCollectorAll : public JPH::CollideShapeCollector
 {
 public:
-  plHybridArray<JPH::CollideShapeResult, 32, plAlignedAllocatorWrapper> m_Results;
+  plHybridArray<JPH::CollideShapeResult, 32> m_Results;
 
   virtual void AddHit(const JPH::CollideShapeResult& result) override
   {
