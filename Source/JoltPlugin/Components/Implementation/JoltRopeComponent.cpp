@@ -456,22 +456,22 @@ void plJoltRopeComponent::UpdatePreview()
   plQuat rot;
 
   plVec3 pos = GetOwner()->GetGlobalPosition();
-  uiHash = plHashingUtils::xxHash32(&pos, sizeof(plVec3), uiHash);
+  uiHash = plHashingUtils::FastHash32(&pos, sizeof(plVec3), uiHash);
 
   pos = pAnchor1->GetGlobalPosition();
-  uiHash = plHashingUtils::xxHash32(&pos, sizeof(plVec3), uiHash);
+  uiHash = plHashingUtils::FastHash32(&pos, sizeof(plVec3), uiHash);
   rot = pAnchor1->GetGlobalRotation();
-  uiHash = plHashingUtils::xxHash32(&rot, sizeof(plQuat), uiHash);
+  uiHash = plHashingUtils::FastHash32(&rot, sizeof(plQuat), uiHash);
 
   pos = pAnchor2->GetGlobalPosition();
-  uiHash = plHashingUtils::xxHash32(&pos, sizeof(plVec3), uiHash);
+  uiHash = plHashingUtils::FastHash32(&pos, sizeof(plVec3), uiHash);
   rot = pAnchor2->GetGlobalRotation();
-  uiHash = plHashingUtils::xxHash32(&rot, sizeof(plQuat), uiHash);
+  uiHash = plHashingUtils::FastHash32(&rot, sizeof(plQuat), uiHash);
 
-  uiHash = plHashingUtils::xxHash32(&m_fSlack, sizeof(float), uiHash);
-  uiHash = plHashingUtils::xxHash32(&m_uiPieces, sizeof(plUInt16), uiHash);
-  uiHash = plHashingUtils::xxHash32(&m_Anchor1ConstraintMode, sizeof(plJoltRopeAnchorConstraintMode::StorageType), uiHash);
-  uiHash = plHashingUtils::xxHash32(&m_Anchor2ConstraintMode, sizeof(plJoltRopeAnchorConstraintMode::StorageType), uiHash);
+  uiHash = plHashingUtils::FastHash32(&m_fSlack, sizeof(float), uiHash);
+  uiHash = plHashingUtils::FastHash32(&m_uiPieces, sizeof(plUInt16), uiHash);
+  uiHash = plHashingUtils::FastHash32(&m_Anchor1ConstraintMode, sizeof(plJoltRopeAnchorConstraintMode::StorageType), uiHash);
+  uiHash = plHashingUtils::FastHash32(&m_Anchor2ConstraintMode, sizeof(plJoltRopeAnchorConstraintMode::StorageType), uiHash);
 
   if (uiHash != m_uiPreviewHash)
   {
