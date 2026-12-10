@@ -1,6 +1,6 @@
 #include <JoltPlugin/JoltPluginPCH.h>
 
-#include <Foundation/Types/SharedPtr.h>
+#include <Foundation/Threading/ThreadUtils.h>
 #include <JoltPlugin/System/JoltJobSystem.h>
 
 plJoltJobSystem::plJoltJobSystem(plUInt32 uiMaxJobs, plUInt32 uiMaxBarriers)
@@ -8,28 +8,17 @@ plJoltJobSystem::plJoltJobSystem(plUInt32 uiMaxJobs, plUInt32 uiMaxBarriers)
   JobSystemWithBarrier::Init(uiMaxBarriers);
 
   m_Jobs.Init(uiMaxJobs, uiMaxJobs);
-
-  m_Tasks.SetCount(uiMaxJobs);
-  m_TaskGroups.SetCount(uiMaxJobs);
-  for (plUInt32 i = 0; i < m_Tasks.GetCount(); ++i)
-  {
-    m_Tasks[i] = PL_DEFAULT_NEW(plJoltTask);
-    m_Tasks[i]->ConfigureTask("Jolt", plTaskNesting::Never, &plJoltJobSystem::OnTaskFinished);
-  }
 }
 
 plJoltJobSystem::~plJoltJobSystem()
 {
-  // the task system runs the finished callback, which releases the job, before it marks the task group as finished
-  for (const plTaskGroupID& group : m_TaskGroups)
-  {
-    plTaskSystem::WaitForGroup(group);
-  }
+  m_Outstanding.Decrement(1);
+  Plasma::JobSystem::WaitForCounter(&m_Outstanding, 0, Plasma::JobLane::Worker);
 }
 
 int plJoltJobSystem::GetMaxConcurrency() const
 {
-  return plTaskSystem::GetWorkerThreadCount(plWorkerThreadType::ShortTasks);
+  return static_cast<int>(plMath::Max(1u, Plasma::JobSystem::GetWorkerCount(Plasma::JobLane::Worker)));
 }
 
 JPH::JobHandle plJoltJobSystem::CreateJob(const char* szName, JPH::ColorArg color, const JobFunction& jobFunction, plUInt32 uiNumDependencies)
@@ -49,13 +38,6 @@ JPH::JobHandle plJoltJobSystem::CreateJob(const char* szName, JPH::ColorArg colo
   CustomJob* job = &m_Jobs.Get(index);
   job->m_uiJobIndex = index;
 
-#if PL_ENABLED(PL_COMPILE_FOR_DEVELOPMENT)
-  {
-    plStringBuilder name("Jolt-", szName);
-    m_Tasks[index]->ConfigureTask(name, plTaskNesting::Never, &plJoltJobSystem::OnTaskFinished);
-  }
-#endif
-
   // Construct handle to keep a reference, the job is queued below and may immediately complete
   JobHandle handle(job);
 
@@ -72,27 +54,19 @@ void plJoltJobSystem::FreeJob(Job* pJob)
   m_Jobs.DestructObject(static_cast<CustomJob*>(pJob));
 }
 
-void plJoltJobSystem::OnTaskFinished(const plSharedPtr<plTask>& task)
-{
-  plJoltTask* pTask = static_cast<plJoltTask*>(task.Borrow());
-
-  auto* pJob = static_cast<JPH::JobSystem::Job*>(pTask->m_pJob);
-  pTask->m_pJob = nullptr;
-
-  // doing this here prevens a race condition in reusing tasks
-  pJob->Release();
-}
-
 void plJoltJobSystem::QueueJob(Job* pJob)
 {
   auto* pMyJob = static_cast<CustomJob*>(pJob);
   pMyJob->AddRef();
 
-  const auto& pTask = m_Tasks[pMyJob->m_uiJobIndex];
-
-  pTask->m_pJob = pMyJob;
-
-  m_TaskGroups[pMyJob->m_uiJobIndex] = plTaskSystem::StartSingleTask(pTask, plTaskPriority::EarlyThisFrame);
+  m_Outstanding.Add(1);
+  Plasma::JobSystem::DispatchLambda(
+    [pMyJob]()
+    {
+      pMyJob->Execute();
+      pMyJob->Release();
+    },
+    &m_Outstanding, Plasma::JobLane::Worker, Plasma::JobFlags::Leaf);
 }
 
 void plJoltJobSystem::QueueJobs(Job** pJob, plUInt32 uiNum_Jobs)
@@ -101,9 +75,4 @@ void plJoltJobSystem::QueueJobs(Job** pJob, plUInt32 uiNum_Jobs)
   {
     QueueJob(pJob[i]);
   }
-}
-
-void plJoltJobSystem::plJoltTask::Execute()
-{
-  m_pJob->Execute();
 }

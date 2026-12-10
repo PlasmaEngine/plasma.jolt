@@ -5,6 +5,7 @@
 #include <Core/World/Declarations.h>
 #include <Core/World/WorldModule.h>
 #include <Foundation/Containers/IdTable.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <Foundation/Types/UniquePtr.h>
 #include <JoltPlugin/Declarations.h>
 #include <JoltPlugin/JoltPluginDLL.h>
@@ -311,9 +312,8 @@ private:
 
   plJoltSettings m_Settings;
 
-  plSharedPtr<plTask> m_pSimulateTask;
-  plTaskGroupID m_SimulateTaskGroupId;
-  bool m_bSimulateTaskStarted = false; ///< Whether StartSimulation started a simulate task THIS frame (m_SimulateTaskGroupId is stale otherwise)
+  Plasma::JobHandle m_SimulateJob;
+  bool m_bSimulateTaskStarted = false; ///< Whether StartSimulation started a simulate job THIS frame (m_SimulateJob is stale otherwise)
   plTime m_SimulatedTimeStep;
 
   std::unique_ptr<JPH::PhysicsSystem> m_pSystem;

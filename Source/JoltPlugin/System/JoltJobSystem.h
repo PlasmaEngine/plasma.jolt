@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Foundation/Threading/TaskSystem.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <Jolt/Core/FixedSizeFreeList.h>
 #include <Jolt/Core/JobSystemWithBarrier.h>
 
@@ -9,7 +9,7 @@ class plJoltJobSystem final : public JPH::JobSystemWithBarrier
 public:
   plJoltJobSystem(plUInt32 uiMaxJobs, plUInt32 uiMaxBarriers);
 
-  /// Waits for the completion callbacks of all started jobs, which run on worker threads after the job itself has finished.
+  /// Waits for all queued jobs; each releases its Jolt job before it counts as finished.
   ~plJoltJobSystem();
 
   virtual int GetMaxConcurrency() const override;
@@ -20,8 +20,6 @@ public:
   virtual void FreeJob(Job* pJob) override;
 
 private:
-  static void OnTaskFinished(const plSharedPtr<plTask>& task);
-
   class CustomJob : public JPH::JobSystem::Job
   {
   public:
@@ -33,18 +31,9 @@ private:
     plUInt32 m_uiJobIndex = plInvalidIndex;
   };
 
-  class plJoltTask : public plTask
-  {
-  public:
-    CustomJob* m_pJob = nullptr;
-
-    virtual void Execute() override;
-  };
-
-
   using AvailableJobs = JPH::FixedSizeFreeList<CustomJob>;
   AvailableJobs m_Jobs;
 
-  plDynamicArray<plSharedPtr<plJoltTask>> m_Tasks;
-  plDynamicArray<plTaskGroupID> m_TaskGroups;
+  /// Jobs in flight, plus one held until destruction so Add() is never called on a finished counter.
+  Plasma::JobCounter m_Outstanding{1};
 };

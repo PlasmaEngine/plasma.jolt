@@ -136,7 +136,6 @@ void plJoltBreakableSlabComponentManager::PostAsyncUpdate(const plWorldModule::U
       if (pComponent->IsActiveAndSimulating() && pComponent->m_pShatterTask == nullptr)
       {
         pComponent->m_pShatterTask = PL_DEFAULT_NEW(plShatterTask);
-        pComponent->m_pShatterTask->ConfigureTask("ShatterGlass", plTaskNesting::Never);
         pComponent->m_pShatterTask->m_Breakable = pComponent->m_Breakable;
         pComponent->m_pShatterTask->m_GlobalInverse = pComponent->GetOwner()->GetGlobalTransform().GetInverse();
         pComponent->m_pShatterTask->m_Random.Initialize(GetWorld()->GetRandomNumberGenerator().UInt());
@@ -147,7 +146,12 @@ void plJoltBreakableSlabComponentManager::PostAsyncUpdate(const plWorldModule::U
         pComponent->m_pShatterTask->m_vUvScale = pComponent->m_vUvScale;
         pComponent->m_pShatterTask->m_ShatterPoints = pComponent->m_ShatterPoints;
 
-        plTaskSystem::StartSingleTask(pComponent->m_pShatterTask, plTaskPriority::In3Frames); // allow some delay, this can take longer than a single frame
+        // allow some delay, this can take longer than a single frame
+        plSharedPtr<plShatterTask> pTask = pComponent->m_pShatterTask;
+        pTask->m_Job = Plasma::JobSystem::DispatchTracked(
+          [pTask]()
+          { pTask->Execute(); },
+          Plasma::JobLane::Background, Plasma::JobFlags::Leaf, "ShatterGlass");
 
         m_RequireBreakUpdate.Insert(hComponent);
       }
@@ -166,7 +170,7 @@ void plJoltBreakableSlabComponentManager::PostAsyncUpdate(const plWorldModule::U
     plJoltBreakableSlabComponent* pComponent;
     if (TryGetComponent(hComponent, pComponent) && pComponent->IsActiveAndSimulating() && pComponent->m_pShatterTask != nullptr)
     {
-      if (pComponent->m_pShatterTask->IsTaskFinished())
+      if (pComponent->m_pShatterTask->m_Job.IsFinished())
       {
         // The component handle was resolved above and Cleanup detaches cancelled work.
         // Publish the complete geometry only after the task has finished.
@@ -664,7 +668,7 @@ void plJoltBreakableSlabComponent::Cleanup()
 {
   if (m_pShatterTask)
   {
-    plTaskSystem::CancelTask(m_pShatterTask, plOnTaskRunning::WaitTillFinished).IgnoreResult();
+    m_pShatterTask->m_Job.Cancel(true);
     m_pShatterTask = nullptr;
   }
 

@@ -3,7 +3,7 @@
 #include <JoltPlugin/JoltPluginDLL.h>
 
 #include <Core/ResourceManager/ResourceHandle.h>
-#include <Foundation/Threading/TaskSystem.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <Foundation/Math/Random.h>
 #include <GameEngine/Physics/Breakable2D.h>
 #include <RendererCore/Components/RenderComponent.h>
@@ -105,12 +105,17 @@ struct plShatterPoint
   plUInt8 m_uiAllowedBreakPatterns = (plUInt8)plBreakablePattern::Cellular; ///< With which pattern to potentially break the shard.
 };
 
-/// \brief Most of the shatter calculation (and physics collider generation) is done in this task, to prevent performance drops.
+/// \brief Most of the shatter calculation (and physics collider generation) is done in this background job, to prevent performance drops.
 ///
 /// The result may be ready only with 1-3 frames delay.
-class plShatterTask : public plTask
+class plShatterTask : public plRefCounted
 {
 public:
+  /// Runs the shatter calculation; called on a background job.
+  void Execute();
+
+  Plasma::JobHandle m_Job;
+
   // Task-owned snapshot: the worker never dereferences a component or world.
   plBreakable2D m_Breakable;
   plTransform m_GlobalInverse;
@@ -127,7 +132,6 @@ public:
 
 protected:
   void PrepareBreak();
-  virtual void Execute() override;
 };
 
 

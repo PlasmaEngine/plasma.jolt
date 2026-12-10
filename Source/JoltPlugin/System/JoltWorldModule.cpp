@@ -63,8 +63,6 @@ plJoltWorldModule::plJoltWorldModule(plWorld* pWorld)
   : plPhysicsWorldModuleInterface(pWorld)
 //, m_FreeObjectFilterIDs(plJolt::GetSingleton()->GetAllocator()) // could use a proxy allocator to bin those
 {
-  m_pSimulateTask = PL_DEFAULT_NEW(plDelegateTask<void>, "Jolt::Simulate", plTaskNesting::Never, plMakeDelegate(&plJoltWorldModule::Simulate, this));
-  m_pSimulateTask->ConfigureTask("Jolt Simulate", plTaskNesting::Maybe);
 }
 
 plJoltWorldModule::~plJoltWorldModule() = default;
@@ -821,7 +819,10 @@ void plJoltWorldModule::StartSimulation(const plWorldModule::UpdateContext& cont
   UpdateForces();
   UpdateConstraints();
 
-  m_SimulateTaskGroupId = plTaskSystem::StartSingleTask(m_pSimulateTask, plTaskPriority::EarlyThisFrame);
+  m_SimulateJob = Plasma::JobSystem::DispatchTracked(
+    [this]()
+    { Simulate(); },
+    Plasma::JobLane::Worker, Plasma::JobFlags::HighPriority, "Jolt Simulate");
   m_bSimulateTaskStarted = true;
 }
 
@@ -830,12 +831,12 @@ void plJoltWorldModule::FetchResults(const plWorldModule::UpdateContext& context
   PL_PROFILE_SCOPE("plJoltWorldModule::FetchResults");
 
   // Only wait when StartSimulation actually started a simulate task THIS frame. With fixed-step physics at high
-  // framerates, many frames have no update step - the group id would be stale and WaitForGroup would still pay
-  // task-system overhead and may 'help execute' unrelated tasks while at it.
+  // framerates, many frames have no update step - the handle would be stale and waiting would still pay
+  // job-system overhead and may 'help execute' unrelated tasks while at it.
   if (m_bSimulateTaskStarted)
   {
     PL_PROFILE_SCOPE("Wait for Simulate Task");
-    plTaskSystem::WaitForGroup(m_SimulateTaskGroupId);
+    m_SimulateJob.Wait();
 
     if (cvar_JoltValidateBodies)
     {

@@ -2,7 +2,7 @@
 #include <TestFramework/Utilities/TestLogInterface.h>
 #include <Foundation/IO/MemoryStream.h>
 #include <Foundation/IO/OSFile.h>
-#include <Foundation/Threading/TaskSystem.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <Foundation/Time/Stopwatch.h>
 #include <Foundation/Utilities/AssetFileHeader.h>
 #include <Foundation/Utilities/CommandLineOptions.h>
@@ -1059,11 +1059,11 @@ static void TestCostAndParallelStepping()
 
       {
         plStopwatch timer;
-        plTaskSystem::ParallelForIndexed(static_cast<plUInt32>(0), uiNumGarments, [&](plUInt32 uiStart, plUInt32 uiEnd)
+        Plasma::ParallelFor<plUInt32>(0u, uiNumGarments, 1u, [&](plUInt32 uiStart, plUInt32 uiEnd)
           {
             for (plUInt32 i = uiStart; i < uiEnd; ++i)
               parallel[i].Step(inputs[i]); },
-          "ClothStep");
+          Plasma::JobLane::Worker, "ClothStep");
         parallelTime += timer.GetRunningTotal();
       }
     }

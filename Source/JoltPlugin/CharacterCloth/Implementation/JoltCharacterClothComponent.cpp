@@ -6,7 +6,7 @@
 #include <Core/WorldSerializer/WorldReader.h>
 #include <Core/WorldSerializer/WorldWriter.h>
 #include <Foundation/Configuration/CVar.h>
-#include <Foundation/Threading/TaskSystem.h>
+#include <Foundation/Threading/JobSystem.h>
 #include <Foundation/Time/Stopwatch.h>
 #include <Foundation/Utilities/Stats.h>
 #include <GameEngine/Animation/Skeletal/AnimatedMeshComponent.h>
@@ -288,11 +288,8 @@ void plJoltCharacterClothComponentManager::Update(const plWorldModule::UpdateCon
   // A step touches only its own soft body and reads the physics system, which is at rest in this phase.
   if (cvar_JoltClothParallel && m_ToStep.GetCount() > 1)
   {
-    plParallelForParams params;
-    params.m_uiBinSize = 1;
-
-    plTaskSystem::ParallelForIndexed(
-      static_cast<plUInt32>(0), m_ToStep.GetCount(),
+    Plasma::ParallelFor<plUInt32>(
+      0u, m_ToStep.GetCount(), 1u,
       [this](plUInt32 uiStart, plUInt32 uiEnd)
       {
         for (plUInt32 i = uiStart; i < uiEnd; ++i)
@@ -300,7 +297,7 @@ void plJoltCharacterClothComponentManager::Update(const plWorldModule::UpdateCon
           m_ToStep[i]->m_Instance.Step(m_ToStep[i]->m_StepInput);
         }
       },
-      "CharacterCloth", plTaskNesting::Maybe, params);
+      Plasma::JobLane::Worker, "CharacterCloth", true);
   }
   else
   {
