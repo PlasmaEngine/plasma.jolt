@@ -290,7 +290,7 @@ void plJoltContactEvents::SpawnPhysicsImpactReactions()
         if (cvar_PhysicsReactionsVisImpacts)
         {
           plDebugRenderer::AddPersistentCross(m_pWorld, 1.0f, plColor::LightGreen, plTransform(ic.m_vPosition), plTime::MakeFromSeconds(3));
-          plDebugRenderer::AddPersistentInfoText(m_pWorld, plDebugTextPlacement::BottomLeft, plFmt("Impact: {}", plMath::Sqrt(ic.m_fImpulseSqr)), plTime::Seconds(3), plColor::White);
+          plDebugRenderer::AddPersistentInfoText(m_pWorld, plDebugTextPlacement::BottomLeft, plFmt("Impact: {}", plMath::Sqrt(ic.m_fImpulseSqr)), plTime::MakeFromSeconds(3), plColor::White);
         }
       }
       else
