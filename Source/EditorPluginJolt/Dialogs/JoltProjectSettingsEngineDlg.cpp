@@ -6,6 +6,7 @@
 #include <EditorUi/Surface.h>
 #include <Foundation/Utilities/ConversionUtils.h>
 #include <GameUiPlugin/Components/UiCanvasComponent.h>
+#include <GameUiPlugin/Elements/UiDrawList.h>
 
 void UpdateCollisionLayerDynamicEnumValues();
 void UpdateWeightCategoryDynamicEnumValues();
@@ -1038,7 +1039,7 @@ void plJoltProjectSettingsEngineDlg::DrawMatrix()
     m_Writer, GetMatrixLayout(), names, [this](plUInt32 uiRow, plUInt32 uiColumn)
     { return m_Layers.IsCollisionEnabled(m_LayerGroups[uiRow], m_LayerGroups[uiColumn]); },
     m_Hover, m_iSelectedLayer);
-  m_Writer.Publish(GetSurface()->GetBlackboard(), s_sMatrixEntry);
+  plUiPublishDrawList(GetSurface()->GetBlackboard(), s_sMatrixEntry, m_Writer);
 }
 
 plUInt32 plJoltProjectSettingsEngineDlg::CountCollidingPairs() const
