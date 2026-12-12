@@ -29,7 +29,7 @@ struct PL_JOLTPLUGIN_DLL plJoltAxis
 PL_DECLARE_FLAGS_OPERATORS(plJoltAxis);
 PL_DECLARE_REFLECTABLE_TYPE(PL_JOLTPLUGIN_DLL, plJoltAxis);
 
-using plJolt6DOFConstraintComponentManager = plComponentManager<class plJolt6DOFConstraintComponent, plBlockStorageType::Compact>;
+using plJolt6DOFConstraintComponentManager = plComponentManager<class plJolt6DOFConstraintComponent>;
 
 class PL_JOLTPLUGIN_DLL plJolt6DOFConstraintComponent : public plJoltConstraintComponent
 {

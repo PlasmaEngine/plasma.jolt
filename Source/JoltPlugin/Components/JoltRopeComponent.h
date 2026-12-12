@@ -32,7 +32,7 @@ PL_DECLARE_REFLECTABLE_TYPE(PL_JOLTPLUGIN_DLL, plJoltRopeAnchorConstraintMode);
 
 //////////////////////////////////////////////////////////////////////////
 
-class PL_JOLTPLUGIN_DLL plJoltRopeComponentManager : public plComponentManager<class plJoltRopeComponent, plBlockStorageType::Compact>
+class PL_JOLTPLUGIN_DLL plJoltRopeComponentManager : public plComponentManager<class plJoltRopeComponent>
 {
 public:
   plJoltRopeComponentManager(plWorld* pWorld);

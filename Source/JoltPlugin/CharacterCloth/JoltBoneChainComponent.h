@@ -8,7 +8,7 @@
 struct plSkeletonResourceDescriptor;
 
 // FreeList storage: a component owns its solvers and must not be moved in memory.
-class PL_JOLTPLUGIN_DLL plJoltBoneChainComponentManager : public plComponentManager<class plJoltBoneChainComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltBoneChainComponentManager : public plComponentManager<class plJoltBoneChainComponent>
 {
 public:
   plJoltBoneChainComponentManager(plWorld* pWorld);

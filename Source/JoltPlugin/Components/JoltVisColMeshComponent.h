@@ -7,10 +7,10 @@
 #include <RendererCore/Meshes/MeshResource.h>
 #include <RendererCore/Pipeline/RenderData.h>
 
-class plJoltVisColMeshComponentManager : public plComponentManager<class plJoltVisColMeshComponent, plBlockStorageType::Compact>
+class plJoltVisColMeshComponentManager : public plComponentManager<class plJoltVisColMeshComponent>
 {
 public:
-  using SUPER = plComponentManager<plJoltVisColMeshComponent, plBlockStorageType::Compact>;
+  using SUPER = plComponentManager<plJoltVisColMeshComponent>;
 
   plJoltVisColMeshComponentManager(plWorld* pWorld)
     : SUPER(pWorld)

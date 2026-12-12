@@ -2,7 +2,7 @@
 
 #include <JoltPlugin/Constraints/JoltConstraintComponent.h>
 
-using plJoltPointConstraintComponentManager = plComponentManager<class plJoltPointConstraintComponent, plBlockStorageType::Compact>;
+using plJoltPointConstraintComponentManager = plComponentManager<class plJoltPointConstraintComponent>;
 
 /// \brief Implements a physics constraint that allows rotation around one point.
 ///

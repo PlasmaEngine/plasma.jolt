@@ -4,7 +4,7 @@
 
 using namespace JoltTest;
 
-using TriggerRecorderManager = plComponentManager<class TriggerRecorderComponent, plBlockStorageType::FreeList>;
+using TriggerRecorderManager = plComponentManager<class TriggerRecorderComponent>;
 
 /// \brief Counts the trigger messages that arrive at its object.
 class TriggerRecorderComponent : public plComponent

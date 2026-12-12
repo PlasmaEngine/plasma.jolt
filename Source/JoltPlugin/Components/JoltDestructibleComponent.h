@@ -43,7 +43,7 @@ struct PL_JOLTPLUGIN_DLL plJoltDestructibleAnchorUsage
 
 PL_DECLARE_REFLECTABLE_TYPE(PL_JOLTPLUGIN_DLL, plJoltDestructibleAnchorUsage);
 
-class PL_JOLTPLUGIN_DLL plJoltDestructibleComponentManager : public plComponentManager<class plJoltDestructibleComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltDestructibleComponentManager : public plComponentManager<class plJoltDestructibleComponent>
 {
 public:
   plJoltDestructibleComponentManager(plWorld* pWorld);

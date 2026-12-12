@@ -2,7 +2,7 @@
 
 #include <JoltPlugin/Constraints/JoltConstraintComponent.h>
 
-using plJoltDistanceConstraintComponentManager = plComponentManager<class plJoltDistanceConstraintComponent, plBlockStorageType::Compact>;
+using plJoltDistanceConstraintComponentManager = plComponentManager<class plJoltDistanceConstraintComponent>;
 
 /// \brief Implements a distance physics constraint.
 ///

@@ -2,7 +2,7 @@
 
 #include <JoltPlugin/Constraints/JoltConstraintComponent.h>
 
-using plJoltSwingTwistConstraintComponentManager = plComponentManager<class plJoltSwingTwistConstraintComponent, plBlockStorageType::Compact>;
+using plJoltSwingTwistConstraintComponentManager = plComponentManager<class plJoltSwingTwistConstraintComponent>;
 
 /// \brief Implements a swing-twist physics constraint.
 ///

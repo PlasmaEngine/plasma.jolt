@@ -2,7 +2,7 @@
 
 #include <JoltPlugin/Constraints/JoltConstraintComponent.h>
 
-using plJoltConeConstraintComponentManager = plComponentManager<class plJoltConeConstraintComponent, plBlockStorageType::Compact>;
+using plJoltConeConstraintComponentManager = plComponentManager<class plJoltConeConstraintComponent>;
 
 /// \brief Implements a conical physics constraint.
 ///

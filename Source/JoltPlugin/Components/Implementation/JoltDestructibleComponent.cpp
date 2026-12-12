@@ -37,7 +37,7 @@ PL_END_STATIC_REFLECTED_ENUM;
 //////////////////////////////////////////////////////////////////////////
 
 plJoltDestructibleComponentManager::plJoltDestructibleComponentManager(plWorld* pWorld)
-  : plComponentManager<plJoltDestructibleComponent, plBlockStorageType::FreeList>(pWorld)
+  : plComponentManager<plJoltDestructibleComponent>(pWorld)
 {
 }
 

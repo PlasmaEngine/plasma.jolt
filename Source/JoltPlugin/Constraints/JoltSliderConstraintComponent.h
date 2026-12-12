@@ -2,7 +2,7 @@
 
 #include <JoltPlugin/Constraints/JoltConstraintComponent.h>
 
-using plJoltSliderConstraintComponentManager = plComponentManager<class plJoltSliderConstraintComponent, plBlockStorageType::Compact>;
+using plJoltSliderConstraintComponentManager = plComponentManager<class plJoltSliderConstraintComponent>;
 
 /// \brief Implements a sliding physics constraint.
 ///

@@ -18,7 +18,7 @@
 #include <Physics/Collision/Shape/OffsetCenterOfMassShape.h>
 
 plJoltDynamicActorComponentManager::plJoltDynamicActorComponentManager(plWorld* pWorld)
-  : plComponentManager<plJoltDynamicActorComponent, plBlockStorageType::FreeList>(pWorld)
+  : plComponentManager<plJoltDynamicActorComponent>(pWorld)
 {
 }
 

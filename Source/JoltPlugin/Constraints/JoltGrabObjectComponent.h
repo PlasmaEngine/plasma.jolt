@@ -8,7 +8,7 @@ namespace JPH
   class SixDOFConstraint;
 }
 
-using plJoltGrabObjectComponentManager = plComponentManagerSimple<class plJoltGrabObjectComponent, plComponentUpdateType::WhenSimulating, plBlockStorageType::Compact>;
+using plJoltGrabObjectComponentManager = plComponentManagerSimple<class plJoltGrabObjectComponent, plComponentUpdateType::WhenSimulating>;
 
 /// \brief Used to 'grab' physical objects and attach them to an object. For player objects to pick up objects.
 ///

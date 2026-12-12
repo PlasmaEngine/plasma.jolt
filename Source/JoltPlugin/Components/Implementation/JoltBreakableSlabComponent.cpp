@@ -38,7 +38,7 @@ plAtomicInteger32 plJoltBreakableSlabComponent::s_iShardMeshCounter;
 plCVarBool cvar_BreakableSlabVis("Jolt.BreakableSlab.DebugVis", false, plCVarFlags::Default, "Debug draw the state of breakable slabs.");
 
 plJoltBreakableSlabComponentManager::plJoltBreakableSlabComponentManager(plWorld* pWorld)
-  : plComponentManager<plJoltBreakableSlabComponent, plBlockStorageType::FreeList>(pWorld)
+  : plComponentManager<plJoltBreakableSlabComponent>(pWorld)
 {
 }
 

@@ -7,7 +7,7 @@ struct plMsgSaveGameRigidBody;
 
 //////////////////////////////////////////////////////////////////////////
 
-class PL_JOLTPLUGIN_DLL plJoltDynamicActorComponentManager : public plComponentManager<class plJoltDynamicActorComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltDynamicActorComponentManager : public plComponentManager<class plJoltDynamicActorComponent>
 {
 public:
   plJoltDynamicActorComponentManager(plWorld* pWorld);

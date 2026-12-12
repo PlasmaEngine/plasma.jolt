@@ -11,10 +11,10 @@ namespace JPH
   class PhysicsSystem;
 }
 
-class PL_JOLTPLUGIN_DLL plJoltWaterBuoyancyComponentManager : public plComponentManager<class plJoltWaterBuoyancyComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltWaterBuoyancyComponentManager : public plComponentManager<class plJoltWaterBuoyancyComponent>
 {
 public:
-  using SUPER = plComponentManager<plJoltWaterBuoyancyComponent, plBlockStorageType::FreeList>;
+  using SUPER = plComponentManager<plJoltWaterBuoyancyComponent>;
 
   plJoltWaterBuoyancyComponentManager(plWorld* pWorld);
 

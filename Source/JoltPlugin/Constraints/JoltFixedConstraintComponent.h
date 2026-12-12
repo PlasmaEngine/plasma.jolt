@@ -2,7 +2,7 @@
 
 #include <JoltPlugin/Constraints/JoltConstraintComponent.h>
 
-using plJoltFixedConstraintComponentManager = plComponentManager<class plJoltFixedConstraintComponent, plBlockStorageType::Compact>;
+using plJoltFixedConstraintComponentManager = plComponentManager<class plJoltFixedConstraintComponent>;
 
 /// \brief Implements a fixed physics constraint.
 ///

@@ -70,7 +70,7 @@ struct PL_JOLTPLUGIN_DLL plJoltBreakableShape
 
 PL_DECLARE_REFLECTABLE_TYPE(PL_JOLTPLUGIN_DLL, plJoltBreakableShape);
 
-class PL_JOLTPLUGIN_DLL plJoltBreakableSlabComponentManager : public plComponentManager<class plJoltBreakableSlabComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltBreakableSlabComponentManager : public plComponentManager<class plJoltBreakableSlabComponent>
 {
 public:
   plJoltBreakableSlabComponentManager(plWorld* pWorld);

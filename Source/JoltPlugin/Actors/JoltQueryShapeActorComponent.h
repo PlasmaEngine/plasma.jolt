@@ -4,7 +4,7 @@
 
 //////////////////////////////////////////////////////////////////////////
 
-class PL_JOLTPLUGIN_DLL plJoltQueryShapeActorComponentManager : public plComponentManager<class plJoltQueryShapeActorComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltQueryShapeActorComponentManager : public plComponentManager<class plJoltQueryShapeActorComponent>
 {
 public:
   plJoltQueryShapeActorComponentManager(plWorld* pWorld);

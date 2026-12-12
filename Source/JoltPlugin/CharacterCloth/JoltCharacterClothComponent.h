@@ -57,7 +57,7 @@ enum class plJoltClothState : plUInt8
 };
 
 // FreeList storage: a component owns a soft body and must not be moved in memory.
-class PL_JOLTPLUGIN_DLL plJoltCharacterClothComponentManager : public plComponentManager<class plJoltCharacterClothComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltCharacterClothComponentManager : public plComponentManager<class plJoltCharacterClothComponent>
 {
 public:
   plJoltCharacterClothComponentManager(plWorld* pWorld);

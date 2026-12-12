@@ -9,7 +9,7 @@ namespace JPH
   class PhysicsSystem;
 } // namespace JPH
 
-class PL_JOLTPLUGIN_DLL plJoltWaterVolumeComponentManager : public plComponentManager<class plJoltWaterVolumeComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltWaterVolumeComponentManager : public plComponentManager<class plJoltWaterVolumeComponent>
 {
 public:
   plJoltWaterVolumeComponentManager(plWorld* pWorld);

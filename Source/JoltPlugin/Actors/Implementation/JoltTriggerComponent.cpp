@@ -10,7 +10,7 @@
 #include <JoltPlugin/Utilities/JoltConversionUtils.h>
 
 plJoltTriggerComponentManager::plJoltTriggerComponentManager(plWorld* pWorld)
-  : plComponentManager<plJoltTriggerComponent, plBlockStorageType::FreeList>(pWorld)
+  : plComponentManager<plJoltTriggerComponent>(pWorld)
 {
 }
 

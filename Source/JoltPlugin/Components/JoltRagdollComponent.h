@@ -26,7 +26,7 @@ namespace JPH
 using plSkeletonResourceHandle = plTypedResourceHandle<class plSkeletonResource>;
 using plSurfaceResourceHandle = plTypedResourceHandle<class plSurfaceResource>;
 
-class PL_JOLTPLUGIN_DLL plJoltRagdollComponentManager : public plComponentManager<class plJoltRagdollComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltRagdollComponentManager : public plComponentManager<class plJoltRagdollComponent>
 {
 public:
   plJoltRagdollComponentManager(plWorld* pWorld);

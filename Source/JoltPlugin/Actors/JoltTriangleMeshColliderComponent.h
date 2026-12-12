@@ -5,7 +5,7 @@
 #include <Core/Physics/SurfaceResource.h>
 #include <JoltPlugin/JoltPluginDLL.h>
 
-using plJoltTriangleMeshColliderComponentManager = plComponentManager<class plJoltTriangleMeshColliderComponent, plBlockStorageType::FreeList>;
+using plJoltTriangleMeshColliderComponentManager = plComponentManager<class plJoltTriangleMeshColliderComponent>;
 
 /// Manages a Jolt static body with a triangle mesh shape, attached programmatically via plPhysicsWorldModuleInterface.
 ///

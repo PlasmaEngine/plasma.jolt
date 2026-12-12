@@ -5,7 +5,7 @@
 
 struct plMsgExtractGeometry;
 
-using plJoltStaticActorComponentManager = plComponentManager<class plJoltStaticActorComponent, plBlockStorageType::FreeList>;
+using plJoltStaticActorComponentManager = plComponentManager<class plJoltStaticActorComponent>;
 
 /// \brief Turns an object into an immovable obstacle in the physics simulation.
 ///

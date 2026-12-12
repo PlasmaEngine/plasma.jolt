@@ -97,7 +97,7 @@ PL_DEFINE_AS_POD_TYPE(JPH::Vec3);
 //////////////////////////////////////////////////////////////////////////
 
 plJoltRagdollComponentManager::plJoltRagdollComponentManager(plWorld* pWorld)
-  : plComponentManager<plJoltRagdollComponent, plBlockStorageType::FreeList>(pWorld)
+  : plComponentManager<plJoltRagdollComponent>(pWorld)
 {
 }
 

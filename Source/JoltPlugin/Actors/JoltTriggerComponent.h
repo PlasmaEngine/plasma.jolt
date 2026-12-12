@@ -6,7 +6,7 @@
 
 //////////////////////////////////////////////////////////////////////////
 
-class PL_JOLTPLUGIN_DLL plJoltTriggerComponentManager : public plComponentManager<class plJoltTriggerComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltTriggerComponentManager : public plComponentManager<class plJoltTriggerComponent>
 {
 public:
   plJoltTriggerComponentManager(plWorld* pWorld);

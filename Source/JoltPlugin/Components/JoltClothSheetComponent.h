@@ -10,7 +10,7 @@ using plDynamicMeshBufferResourceHandle = plTypedResourceHandle<class plDynamicM
 
 //////////////////////////////////////////////////////////////////////////
 
-class PL_JOLTPLUGIN_DLL plJoltClothSheetComponentManager : public plComponentManager<class plJoltClothSheetComponent, plBlockStorageType::FreeList>
+class PL_JOLTPLUGIN_DLL plJoltClothSheetComponentManager : public plComponentManager<class plJoltClothSheetComponent>
 {
 public:
   plJoltClothSheetComponentManager(plWorld* pWorld);

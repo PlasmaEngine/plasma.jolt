@@ -3,7 +3,7 @@
 #include <JoltPlugin/Resources/JoltMeshResource.h>
 #include <JoltPlugin/Shapes/JoltShapeComponent.h>
 
-using plJoltShapeConvexHullComponentManager = plComponentManager<class plJoltShapeConvexHullComponent, plBlockStorageType::FreeList>;
+using plJoltShapeConvexHullComponentManager = plComponentManager<class plJoltShapeConvexHullComponent>;
 
 /// \brief Adds a Jolt convex hull shape to a Jolt actor.
 ///

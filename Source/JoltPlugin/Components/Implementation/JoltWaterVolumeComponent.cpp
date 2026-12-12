@@ -30,7 +30,7 @@ PL_END_COMPONENT_TYPE;
 //////////////////////////////////////////////////////////////////////////
 
 plJoltWaterVolumeComponentManager::plJoltWaterVolumeComponentManager(plWorld* pWorld)
-  : plComponentManager<plJoltWaterVolumeComponent, plBlockStorageType::FreeList>(pWorld)
+  : plComponentManager<plJoltWaterVolumeComponent>(pWorld)
 {
 }
 

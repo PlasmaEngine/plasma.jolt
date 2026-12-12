@@ -2,7 +2,7 @@
 
 #include <JoltPlugin/Constraints/JoltConstraintComponent.h>
 
-using plJoltHingeConstraintComponentManager = plComponentManager<class plJoltHingeConstraintComponent, plBlockStorageType::Compact>;
+using plJoltHingeConstraintComponentManager = plComponentManager<class plJoltHingeConstraintComponent>;
 
 /// \brief Implements a rotational physics constraint.
 ///

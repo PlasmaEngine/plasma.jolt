@@ -7,7 +7,7 @@
 
 struct plJoltHeightfieldCacheEntry;
 
-using plJoltHeightfieldColliderComponentManager = plComponentManager<class plJoltHeightfieldColliderComponent, plBlockStorageType::FreeList>;
+using plJoltHeightfieldColliderComponentManager = plComponentManager<class plJoltHeightfieldColliderComponent>;
 
 /// Manages a Jolt static body with a heightfield shape, attached programmatically via plPhysicsWorldModuleInterface.
 ///

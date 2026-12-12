@@ -4,7 +4,7 @@
 
 struct plMsgApplyRootMotion;
 
-using plJoltDefaultCharacterComponentManager = plComponentManager<class plJoltDefaultCharacterComponent, plBlockStorageType::FreeList>;
+using plJoltDefaultCharacterComponentManager = plComponentManager<class plJoltDefaultCharacterComponent>;
 
 /// \brief An example character controller (CC) implementation build upon plJoltCharacterControllerComponent
 ///

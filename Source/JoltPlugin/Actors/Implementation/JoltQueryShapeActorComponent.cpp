@@ -11,7 +11,7 @@
 #include <JoltPlugin/Utilities/JoltConversionUtils.h>
 
 plJoltQueryShapeActorComponentManager::plJoltQueryShapeActorComponentManager(plWorld* pWorld)
-  : plComponentManager<plJoltQueryShapeActorComponent, plBlockStorageType::FreeList>(pWorld)
+  : plComponentManager<plJoltQueryShapeActorComponent>(pWorld)
 {
 }
 

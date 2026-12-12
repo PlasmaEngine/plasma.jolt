@@ -2,7 +2,7 @@
 
 #include <JoltPlugin/Shapes/JoltShapeComponent.h>
 
-using plJoltShapeBoxComponentManager = plComponentManager<class plJoltShapeBoxComponent, plBlockStorageType::FreeList>;
+using plJoltShapeBoxComponentManager = plComponentManager<class plJoltShapeBoxComponent>;
 
 /// \brief Adds a Jolt box shape to a Jolt actor.
 class PL_JOLTPLUGIN_DLL plJoltShapeBoxComponent : public plJoltShapeComponent

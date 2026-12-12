@@ -9,7 +9,7 @@ struct plMsgAnimationPoseUpdated;
 
 using plSkeletonResourceHandle = plTypedResourceHandle<class plSkeletonResource>;
 
-using plJoltHitboxComponentManager = plComponentManager<class plJoltHitboxComponent, plBlockStorageType::Compact>;
+using plJoltHitboxComponentManager = plComponentManager<class plJoltHitboxComponent>;
 
 /// \brief Adds physics shapes to an animated character for hit detection.
 ///

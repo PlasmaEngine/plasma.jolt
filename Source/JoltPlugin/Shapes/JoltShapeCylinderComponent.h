@@ -2,7 +2,7 @@
 
 #include <JoltPlugin/Shapes/JoltShapeComponent.h>
 
-using plJoltShapeCylinderComponentManager = plComponentManager<class plJoltShapeCylinderComponent, plBlockStorageType::FreeList>;
+using plJoltShapeCylinderComponentManager = plComponentManager<class plJoltShapeCylinderComponent>;
 
 /// \brief Adds a Jolt cylinder shape to a Jolt actor.
 ///

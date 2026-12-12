@@ -2,7 +2,7 @@
 
 #include <JoltPlugin/Shapes/JoltShapeComponent.h>
 
-using plJoltShapeSphereComponentManager = plComponentManager<class plJoltShapeSphereComponent, plBlockStorageType::FreeList>;
+using plJoltShapeSphereComponentManager = plComponentManager<class plJoltShapeSphereComponent>;
 
 /// \brief Adds a Jolt sphere shape to a Jolt actor.
 class PL_JOLTPLUGIN_DLL plJoltShapeSphereComponent : public plJoltShapeComponent
