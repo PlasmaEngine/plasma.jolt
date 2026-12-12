@@ -1,0 +1,60 @@
+HeaderV2
+{
+o
+{
+	Uuid %id{u4{5689488950722178183,6884292108278819860}}
+	s %t{"plAssetDocumentInfo"}
+	u3 %v{2}
+	s %n{"Header"}
+	p
+	{
+		s %AssetType{"Surface"}
+		VarArray %Dependencies{}
+		Uuid %DocumentID{u4{5689488950722178183,6884292108278819860}}
+		u4 %Hash{504385580743020231}
+		VarArray %MetaInfo{}
+		VarArray %Outputs{}
+		VarArray %PackageDeps{}
+		VarArray %References{}
+	}
+}
+}
+Objects
+{
+o
+{
+	Uuid %id{u4{1772519446947797912,6598086467511063363}}
+	s %t{"plSurfaceResourceDescriptor"}
+	u3 %v{2}
+	p
+	{
+		s %BaseSurface{""}
+		f %DynamicFriction{0xCDCC4C3D}
+		i1 %GroundType{-1}
+		VarArray %Interactions{}
+		s %OnCollideInteraction{""}
+		f %Restitution{0xCDCC4C3D}
+		s %RollReaction{""}
+		s %SlideReaction{""}
+		f %SoundObstruction{0x0000003F}
+		f %StaticFriction{0xCDCC4C3D}
+	}
+}
+o
+{
+	Uuid %id{u4{18096612296587978288,6449934965513159559}}
+	s %t{"plDocumentRoot"}
+	u3 %v{1}
+	s %n{"ObjectTree"}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{1772519446947797912,6598086467511063363}}
+		}
+	}
+}
+}
+Types
+{
+}

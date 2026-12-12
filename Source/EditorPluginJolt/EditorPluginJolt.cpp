@@ -36,6 +36,7 @@ void plCharacterControllerComponent_PropertyMetaStateEventHandler(plPropertyMeta
 void plRopeComponent_PropertyMetaStateEventHandler(plPropertyMetaStateEvent& e);
 void plClothSheetComponent_PropertyMetaStateEventHandler(plPropertyMetaStateEvent& e);
 void plCharacterClothComponent_PropertyMetaStateEventHandler(plPropertyMetaStateEvent& e);
+void plWheeledVehicleComponent_PropertyMetaStateEventHandler(plPropertyMetaStateEvent& e);
 
 /// The package's icon folder: the icons under their ids (":/TypeIcons/plJoltRopeComponent.svg" is
 /// "EditorIcons/TypeIcons/plJoltRopeComponent.svg"). The plugin binary lives in <package>/Bin/<configuration>.
@@ -199,6 +200,7 @@ void OnLoadPlugin()
   plPropertyMetaState::GetSingleton()->m_Events.AddEventHandler(plRopeComponent_PropertyMetaStateEventHandler);
   plPropertyMetaState::GetSingleton()->m_Events.AddEventHandler(plClothSheetComponent_PropertyMetaStateEventHandler);
   plPropertyMetaState::GetSingleton()->m_Events.AddEventHandler(plCharacterClothComponent_PropertyMetaStateEventHandler);
+  plPropertyMetaState::GetSingleton()->m_Events.AddEventHandler(plWheeledVehicleComponent_PropertyMetaStateEventHandler);
 }
 
 void OnUnloadPlugin()
@@ -209,6 +211,7 @@ void OnUnloadPlugin()
   plPropertyMetaState::GetSingleton()->m_Events.RemoveEventHandler(plRopeComponent_PropertyMetaStateEventHandler);
   plPropertyMetaState::GetSingleton()->m_Events.RemoveEventHandler(plClothSheetComponent_PropertyMetaStateEventHandler);
   plPropertyMetaState::GetSingleton()->m_Events.RemoveEventHandler(plCharacterClothComponent_PropertyMetaStateEventHandler);
+  plPropertyMetaState::GetSingleton()->m_Events.RemoveEventHandler(plWheeledVehicleComponent_PropertyMetaStateEventHandler);
 
   plManipulatorAdapterRegistry::GetSingleton()->m_Factory.UnregisterCreator(plGetStaticRTTI<plJoltClothColliderHandleAttribute>());
 
@@ -418,6 +421,30 @@ void plCharacterClothComponent_PropertyMetaStateEventHandler(plPropertyMetaState
   // The values of plJoltClothWorldCollisionMode: 1 is Off. Without world collision the layer is not used.
   const plInt64 iWorldCollision = e.m_pObject->GetTypeAccessor().GetValue("WorldCollision").ConvertTo<plInt64>();
   props["CollisionLayer"].m_Visibility = iWorldCollision == 1 ? plPropertyUiState::Invisible : plPropertyUiState::Default;
+}
+
+void plWheeledVehicleComponent_PropertyMetaStateEventHandler(plPropertyMetaStateEvent& e)
+{
+  static const plRTTI* pRtti = plRTTI::FindTypeByName("plJoltWheeledVehicleComponent");
+  PL_ASSERT_DEBUG(pRtti != nullptr, "Did the typename change?");
+
+  if (e.m_pObject->GetTypeAccessor().GetType() != pRtti)
+    return;
+
+  auto& props = *e.m_pPropertyStates;
+
+  // The shift points and timings only drive the automatic gearbox.
+  const bool bAutomatic = e.m_pObject->GetTypeAccessor().GetValue("Automatic").ConvertTo<bool>();
+  const plPropertyUiState::Visibility automaticOnly = bAutomatic ? plPropertyUiState::Default : plPropertyUiState::Invisible;
+  props["ShiftUpRPM"].m_Visibility = automaticOnly;
+  props["ShiftDownRPM"].m_Visibility = automaticOnly;
+  props["SwitchTime"].m_Visibility = automaticOnly;
+  props["ClutchReleaseTime"].m_Visibility = automaticOnly;
+  props["SwitchLatency"].m_Visibility = automaticOnly;
+
+  // The blackboard name is only used when the telemetry goes to a blackboard.
+  const bool bBlackboard = e.m_pObject->GetTypeAccessor().GetValue("WriteToBlackboard").ConvertTo<bool>();
+  props["BlackboardName"].m_Visibility = bBlackboard ? plPropertyUiState::Default : plPropertyUiState::Invisible;
 }
 
 

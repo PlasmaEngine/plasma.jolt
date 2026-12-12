@@ -31,6 +31,7 @@
 #include <JoltPlugin/System/JoltWorldModule.h>
 #include <JoltPlugin/Utilities/JoltConversionUtils.h>
 #include <JoltPlugin/Utilities/JoltUserData.h>
+#include <JoltPlugin/Vehicles/JoltWheeledVehicleComponent.h>
 #include <Physics/Collision/CollisionCollectorImpl.h>
 #include <Physics/Collision/Shape/Shape.h>
 #include <RendererCore/Meshes/CustomMeshComponent.h>
@@ -819,6 +820,12 @@ void plJoltWorldModule::StartSimulation(const plWorldModule::UpdateContext& cont
   UpdateForces();
   UpdateConstraints();
 
+  // Driver input goes into the vehicle controllers here, on the main thread, before the step starts.
+  if (plJoltWheeledVehicleComponentManager* pVehicleManager = GetWorld()->GetComponentManager<plJoltWheeledVehicleComponentManager>())
+  {
+    pVehicleManager->UpdateVehiclesPreStep();
+  }
+
   m_SimulateJob = Plasma::JobSystem::DispatchTracked(
     [this]()
     { Simulate(); },
@@ -875,6 +882,12 @@ void plJoltWorldModule::FetchResults(const plWorldModule::UpdateContext& context
   if (plJoltDynamicActorComponentManager* pDynamicActorManager = GetWorld()->GetComponentManager<plJoltDynamicActorComponentManager>())
   {
     pDynamicActorManager->UpdateDynamicActors();
+  }
+
+  // After the chassis transforms are written back: wheel poses, telemetry and vehicle events, all on the main thread.
+  if (plJoltWheeledVehicleComponentManager* pVehicleManager = GetWorld()->GetComponentManager<plJoltWheeledVehicleComponentManager>())
+  {
+    pVehicleManager->UpdateVehiclesPostStep(m_SimulatedTimeStep);
   }
 
   for (auto pCharacter : m_ActiveCharacters)

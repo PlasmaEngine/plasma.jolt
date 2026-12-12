@@ -8,7 +8,7 @@
 PackageInfo
 {
 	string %Id{"plasma.jolt"}
-	string %Version{"1.4.0"}
+	string %Version{"1.5.0"}
 	string %Publisher{"PlasmaTechnology"}
 	string %License{"MIT"}
 	string %Homepage{"https://plasmagameengine.com"}
@@ -19,7 +19,7 @@ PackageInfo
 
 	string %DisplayName{"Jolt Physics"}
 	string %Category{"Physics"}
-	string %Description{"Rigid body physics, character controllers, ragdolls, cloth and collision cooking, powered by Jolt Physics.
+	string %Description{"Rigid body physics, character controllers, ragdolls, cloth, wheeled vehicles and collision cooking, powered by Jolt Physics.
 
 Jolt is compiled into the plugin, so there is nothing else to install."}
 	string %Icon{"Branding/JoltIcon.png"}
