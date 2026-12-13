@@ -92,7 +92,8 @@ struct plJoltVehicleTelemetryValue
 /// plJoltVehicleWheelComponent each. The vehicle is built when the simulation starts and every wheel object is moved to its
 /// simulated pose after each physics step, so a mesh under a wheel object turns, steers and follows the suspension.
 ///
-/// Derived types add the controller: plJoltWheeledVehicleComponent for cars and trucks.
+/// Derived types add the controller: plJoltWheeledVehicleComponent for cars and trucks, plJoltMotorcycleComponent for motorcycles
+/// and plJoltTrackedVehicleComponent for tanks.
 class PL_JOLTPLUGIN_DLL plJoltVehicleComponent : public plComponent
 {
   PL_DECLARE_ABSTRACT_COMPONENT_TYPE(plJoltVehicleComponent, plComponent);
@@ -210,7 +211,16 @@ public:
   JPH::VehicleConstraint* GetJoltConstraint() const { return m_pConstraint; }
 
 protected:
-  friend class plJoltWheeledVehicleComponentManager;
+  template <typename ComponentType>
+  friend class plJoltVehicleComponentManager;
+
+  /// \brief Called by the component manager before each physics update: applies Jolt.Vehicles.DebugThrottle, wakes the chassis
+  /// when there is input, and calls PreStep(). Does nothing while the vehicle does not exist.
+  void UpdatePreStep();
+
+  /// \brief Whether the vehicle waits for something to happen in the next step even without driver input (a requested gear), so
+  /// the chassis has to wake up.
+  virtual bool HasPendingRequest() const { return false; }
 
   /// \brief Creates the controller settings and adds anything else the vehicle type needs (anti-roll bars). The wheels are already
   /// in inout_settings.mWheels and in m_Wheels, in the same order.
@@ -256,4 +266,38 @@ protected:
   float m_fSpeed = 0.0f;
   float m_fMaxSlip = 0.0f;
   bool m_bSkidding = false;
+};
+
+/// \brief The component manager of every vehicle type. The Jolt world module calls it before and after each physics update.
+template <typename ComponentType>
+class plJoltVehicleComponentManager : public plComponentManager<ComponentType>
+{
+public:
+  using SUPER = plComponentManager<ComponentType>;
+
+  plJoltVehicleComponentManager(plWorld* pWorld)
+    : SUPER(pWorld)
+  {
+  }
+
+  /// \brief Called by the Jolt world module before it starts the physics update.
+  void UpdateVehiclesPreStep()
+  {
+    for (auto it = this->GetComponents(0); it.IsValid(); it.Next())
+    {
+      ComponentType* pVehicle = it;
+      pVehicle->UpdatePreStep();
+    }
+  }
+
+  /// \brief Called by the Jolt world module after the physics update finished and the bodies were written back.
+  void UpdateVehiclesPostStep(plTime deltaTime)
+  {
+    for (auto it = this->GetComponents(0); it.IsValid(); it.Next())
+    {
+      ComponentType* pVehicle = it;
+      if (pVehicle->IsActiveAndSimulating() && pVehicle->m_pConstraint != nullptr)
+        pVehicle->PostStep(deltaTime);
+    }
+  }
 };

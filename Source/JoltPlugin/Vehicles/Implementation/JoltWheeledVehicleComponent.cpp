@@ -9,9 +9,6 @@
 #include <JoltPlugin/Vehicles/JoltVehicleWheelComponent.h>
 #include <JoltPlugin/Vehicles/JoltWheeledVehicleComponent.h>
 
-plCVarFloat cvar_JoltVehiclesDebugThrottle("Jolt.Vehicles.DebugThrottle", 0.0f, plCVarFlags::None, "When not 0, drives every wheeled vehicle at this throttle (-1 to 1) instead of its own input. For testing scenes without input.");
-plCVarFloat cvar_JoltVehiclesDebugSteer("Jolt.Vehicles.DebugSteer", 0.0f, plCVarFlags::None, "Steering (-1 left to 1 right) for every wheeled vehicle while Jolt.Vehicles.DebugThrottle is not 0.");
-
 // clang-format off
 PL_BEGIN_COMPONENT_TYPE(plJoltWheeledVehicleComponent, 1, plComponentMode::Dynamic)
 {
@@ -53,51 +50,6 @@ PL_BEGIN_COMPONENT_TYPE(plJoltWheeledVehicleComponent, 1, plComponentMode::Dynam
 }
 PL_END_COMPONENT_TYPE;
 // clang-format on
-
-//////////////////////////////////////////////////////////////////////////
-
-plJoltWheeledVehicleComponentManager::plJoltWheeledVehicleComponentManager(plWorld* pWorld)
-  : SUPER(pWorld)
-{
-}
-
-plJoltWheeledVehicleComponentManager::~plJoltWheeledVehicleComponentManager() = default;
-
-void plJoltWheeledVehicleComponentManager::UpdateVehiclesPreStep()
-{
-  PL_PROFILE_SCOPE("JoltVehiclesPreStep");
-
-  for (auto it = GetComponents(0); it.IsValid(); it.Next())
-  {
-    plJoltWheeledVehicleComponent* pVehicle = it;
-    if (!pVehicle->IsActiveAndSimulating() || pVehicle->m_pConstraint == nullptr)
-      continue;
-
-    if (cvar_JoltVehiclesDebugThrottle != 0.0f)
-    {
-      pVehicle->SetDriverInput(cvar_JoltVehiclesDebugThrottle, cvar_JoltVehiclesDebugSteer, 0.0f, 0.0f);
-    }
-
-    if (pVehicle->m_fForwardInput != 0.0f || pVehicle->m_fRightInput != 0.0f || pVehicle->m_fBrakeInput != 0.0f || pVehicle->m_fHandbrakeInput != 0.0f || pVehicle->m_bGearRequested)
-    {
-      pVehicle->WakeUp();
-    }
-
-    pVehicle->PreStep();
-  }
-}
-
-void plJoltWheeledVehicleComponentManager::UpdateVehiclesPostStep(plTime deltaTime)
-{
-  PL_PROFILE_SCOPE("JoltVehiclesPostStep");
-
-  for (auto it = GetComponents(0); it.IsValid(); it.Next())
-  {
-    plJoltWheeledVehicleComponent* pVehicle = it;
-    if (pVehicle->IsActiveAndSimulating() && pVehicle->m_pConstraint != nullptr)
-      pVehicle->PostStep(deltaTime);
-  }
-}
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -227,10 +179,15 @@ JPH::WheelSettings* plJoltWheeledVehicleComponent::CreateWheelSettings(const plJ
 JPH::VehicleControllerSettings* plJoltWheeledVehicleComponent::CreateControllerSettings(JPH::VehicleConstraintSettings& inout_settings)
 {
   JPH::WheeledVehicleControllerSettings* pController = new JPH::WheeledVehicleControllerSettings();
+  FillWheeledControllerSettings(*pController, inout_settings);
+  return pController;
+}
 
+void plJoltWheeledVehicleComponent::FillEngineAndGearbox(JPH::VehicleEngineSettings& out_engine, JPH::VehicleTransmissionSettings& out_gearbox)
+{
   // Engine
   {
-    JPH::VehicleEngineSettings& engine = pController->mEngine;
+    JPH::VehicleEngineSettings& engine = out_engine;
     engine.mMaxTorque = plMath::Max(m_fMaxTorque, 0.0f);
     engine.mMinRPM = plMath::Max(m_fMinRPM, 0.0f);
     engine.mMaxRPM = plMath::Max(m_fMaxRPM, engine.mMinRPM + 1.0f);
@@ -248,7 +205,7 @@ JPH::VehicleControllerSettings* plJoltWheeledVehicleComponent::CreateControllerS
 
   // Gearbox
   {
-    JPH::VehicleTransmissionSettings& gearbox = pController->mTransmission;
+    JPH::VehicleTransmissionSettings& gearbox = out_gearbox;
     gearbox.mMode = m_bAutomatic ? JPH::ETransmissionMode::Auto : JPH::ETransmissionMode::Manual;
 
     if (!m_GearRatios.IsEmpty())
@@ -272,6 +229,18 @@ JPH::VehicleControllerSettings* plJoltWheeledVehicleComponent::CreateControllerS
     gearbox.mSwitchLatency = plMath::Max(m_fSwitchLatency, 0.0f);
     gearbox.mClutchStrength = plMath::Max(m_fClutchStrength, 0.0f);
   }
+
+  m_iGear = 0;
+  m_bGearRequested = false;
+  m_fEngineRPM = out_engine.mMinRPM;
+  m_fClutch = 1.0f;
+  m_bSwitchingGear = false;
+}
+
+void plJoltWheeledVehicleComponent::FillWheeledControllerSettings(JPH::WheeledVehicleControllerSettings& out_controller, JPH::VehicleConstraintSettings& inout_settings)
+{
+  JPH::WheeledVehicleControllerSettings* pController = &out_controller;
+  FillEngineAndGearbox(pController->mEngine, pController->mTransmission);
 
   // One differential per left/right pair of driven wheels on an axle. The engine torque is split between the axles by the axle
   // torque shares, and within an axle evenly between its differentials.
@@ -379,14 +348,6 @@ JPH::VehicleControllerSettings* plJoltWheeledVehicleComponent::CreateControllerS
       }
     }
   }
-
-  m_iGear = 0;
-  m_bGearRequested = false;
-  m_fEngineRPM = pController->mEngine.mMinRPM;
-  m_fClutch = 1.0f;
-  m_bSwitchingGear = false;
-
-  return pController;
 }
 
 void plJoltWheeledVehicleComponent::PreStep()

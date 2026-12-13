@@ -22,7 +22,7 @@ o
 		s %AssetType{"Prefab"}
 		VarArray %Dependencies{}
 		Uuid %DocumentID{u4{7487898907792238722,6500203753622823224}}
-		u4 %Hash{4892037067880375685}
+		u4 %Hash{8466589454655932117}
 		VarArray %MetaInfo
 		{
 			Uuid{u4{13541452626127027374,5865584893672118679}}
@@ -231,6 +231,7 @@ o
 		b %Driven{1}
 		f %BrakeTorque{0x0080BB44}
 		f %HandbrakeTorque{0}
+		f %LateralGrip{0x0000803F}
 	}
 }
 o
@@ -323,6 +324,7 @@ o
 		b %Driven{1}
 		f %BrakeTorque{0x0080BB44}
 		f %HandbrakeTorque{0}
+		f %LateralGrip{0x0000803F}
 	}
 }
 o
@@ -415,6 +417,7 @@ o
 		b %Driven{1}
 		f %BrakeTorque{0x0080BB44}
 		f %HandbrakeTorque{0x00007A45}
+		f %LateralGrip{0x0000803F}
 	}
 }
 o
@@ -507,6 +510,7 @@ o
 		b %Driven{1}
 		f %BrakeTorque{0x0080BB44}
 		f %HandbrakeTorque{0x00007A45}
+		f %LateralGrip{0x0000803F}
 	}
 }
 o
@@ -616,7 +620,7 @@ o
 }
 o
 {
-	Uuid %id{u4{6082270636454351744,6447234279392432805}}
+	Uuid %id{u4{1117330449661149342,6064094202958442041}}
 	s %t{"plJoltVehiclePlayerInputComponent"}
 	u3 %v{1}
 	p
@@ -626,13 +630,37 @@ o
 }
 o
 {
-	Uuid %id{u4{4980296381840499380,6907724807936584752}}
+	Uuid %id{u4{17369964326458561196,6775389269533958214}}
 	s %t{"plInputComponent"}
 	u3 %v{4}
 	p
 	{
 		b %Active{1}
 		s %InputSet{"Default"}
+	}
+}
+o
+{
+	Uuid %id{u4{16176208439431802294,6160898079294047776}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{1117330449661149342,6064094202958442041}}
+			Uuid{u4{17369964326458561196,6775389269533958214}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Driver"}
+		VarArray %Tags{}
 	}
 }
 o
@@ -651,13 +679,12 @@ o
 			Uuid{u4{11839836053489659568,6460911878603166703}}
 			Uuid{u4{14780663708923149480,6320668294110729255}}
 			Uuid{u4{9178871354501631630,6610047688964663693}}
+			Uuid{u4{16176208439431802294,6160898079294047776}}
 		}
 		VarArray %Components
 		{
 			Uuid{u4{16841985407257077901,6772191295594543412}}
 			Uuid{u4{14555904963112443049,5844354737007623382}}
-			Uuid{u4{6082270636454351744,6447234279392432805}}
-			Uuid{u4{4980296381840499380,6907724807936584752}}
 		}
 		s %GlobalKey{""}
 		Vec3 %LocalPosition{f{0,0,0}}

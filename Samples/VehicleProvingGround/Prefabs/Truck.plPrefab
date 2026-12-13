@@ -22,7 +22,7 @@ o
 		s %AssetType{"Prefab"}
 		VarArray %Dependencies{}
 		Uuid %DocumentID{u4{12922813141073389463,6086440709465284739}}
-		u4 %Hash{7415921110811114109}
+		u4 %Hash{17145630585643540713}
 		VarArray %MetaInfo
 		{
 			Uuid{u4{1039955708675915690,6155304670152225434}}
@@ -233,6 +233,7 @@ o
 		b %Driven{0}
 		f %BrakeTorque{0x00007A45}
 		f %HandbrakeTorque{0}
+		f %LateralGrip{0x0000803F}
 	}
 }
 o
@@ -325,6 +326,7 @@ o
 		b %Driven{0}
 		f %BrakeTorque{0x00007A45}
 		f %HandbrakeTorque{0}
+		f %LateralGrip{0x0000803F}
 	}
 }
 o
@@ -417,6 +419,7 @@ o
 		b %Driven{1}
 		f %BrakeTorque{0x00007A45}
 		f %HandbrakeTorque{0x0000FA45}
+		f %LateralGrip{0x0000803F}
 	}
 }
 o
@@ -509,6 +512,7 @@ o
 		b %Driven{1}
 		f %BrakeTorque{0x00007A45}
 		f %HandbrakeTorque{0x0000FA45}
+		f %LateralGrip{0x0000803F}
 	}
 }
 o

@@ -20,6 +20,19 @@ AssetProfiles
 			o
 			{
 				Uuid %id{uint64{385040311378845408,1178138948935131612}}
+				string %t{"plDedicatedServerConfig"}
+				uint32 %v{1}
+				p
+				{
+					bool %DedicatedServer{false}
+					uint16 %GamePort{7777}
+					uint16 %TickRate{60}
+					bool %WriteContainerFiles{true}
+				}
+			}
+			o
+			{
+				Uuid %id{uint64{6024007684197752254,9388485812360408817}}
 				string %t{"plRenderPipelineProfileConfig"}
 				uint32 %v{1}
 				p
@@ -31,17 +44,7 @@ AssetProfiles
 			}
 			o
 			{
-				Uuid %id{uint64{6024007684197752254,9388485812360408817}}
-				string %t{"plTextureAssetProfileConfig"}
-				uint32 %v{1}
-				p
-				{
-					uint16 %MaxResolution{16384}
-				}
-			}
-			o
-			{
-				Uuid %id{uint64{3821783988184046669,15370839493438779908}}
+				Uuid %id{uint64{12864990251623352826,9666195570002018408}}
 				string %t{"plXRConfig"}
 				uint32 %v{2}
 				p
@@ -50,6 +53,17 @@ AssetProfiles
 					bool %EnableXR{false}
 					uint8 %MsaaSampleCount{1}
 					string %XRRenderPipeline{"{ 2fe25ded-776c-7f9e-354f-e4c52a33d125 }"}
+				}
+			}
+			o
+			{
+				Uuid %id{uint64{3821783988184046669,15370839493438779908}}
+				string %t{"plTextureAssetProfileConfig"}
+				uint32 %v{1}
+				p
+				{
+					string %AndroidCompression{"plTexConvAndroidCompression::Astc6x6"}
+					uint16 %MaxResolution{16384}
 				}
 			}
 			o
@@ -66,6 +80,7 @@ AssetProfiles
 						Uuid{uint64{385040311378845408,1178138948935131612}}
 						Uuid{uint64{6024007684197752254,9388485812360408817}}
 						Uuid{uint64{3821783988184046669,15370839493438779908}}
+						Uuid{uint64{12864990251623352826,9666195570002018408}}
 					}
 					string %Name{"Default"}
 					string %TargetPlatform{"Windows"}
@@ -80,24 +95,24 @@ AssetProfiles
 			o
 			{
 				Uuid %id{uint64{15318696607724717460,6045110293106184905}}
-				string %t{"plTextureAssetProfileConfig"}
+				string %t{"plRenderPipelineProfileConfig"}
 				uint32 %v{1}
 				p
 				{
-					uint16 %MaxResolution{16384}
+					VarDict %CameraPipelines{}
+					string %MainRenderPipeline{"{ c533e113-2a4c-4f42-a546-653c78f5e8a7 }"}
+					uint8 %MsaaSampleCount{1}
 				}
 			}
 			o
 			{
 				Uuid %id{uint64{5839525325585937867,9470424167665436894}}
-				string %t{"plXRConfig"}
-				uint32 %v{2}
+				string %t{"plTextureAssetProfileConfig"}
+				uint32 %v{1}
 				p
 				{
-					string %BlendMode{"plXREnvironmentBlendMode::Opaque"}
-					bool %EnableXR{false}
-					uint8 %MsaaSampleCount{1}
-					string %XRRenderPipeline{"{ 2fe25ded-776c-7f9e-354f-e4c52a33d125 }"}
+					string %AndroidCompression{"plTexConvAndroidCompression::Astc6x6"}
+					uint16 %MaxResolution{16384}
 				}
 			}
 			o
@@ -115,6 +130,19 @@ AssetProfiles
 			}
 			o
 			{
+				Uuid %id{uint64{3564525018022983354,15815505540026274989}}
+				string %t{"plXRConfig"}
+				uint32 %v{2}
+				p
+				{
+					string %BlendMode{"plXREnvironmentBlendMode::Opaque"}
+					bool %EnableXR{false}
+					uint8 %MsaaSampleCount{1}
+					string %XRRenderPipeline{"{ 2fe25ded-776c-7f9e-354f-e4c52a33d125 }"}
+				}
+			}
+			o
+			{
 				Uuid %id{uint64{10409216501488640469,17110137226627428592}}
 				string %t{"plPlatformProfile"}
 				uint32 %v{1}
@@ -127,6 +155,7 @@ AssetProfiles
 						Uuid{uint64{11850880575465069964,18068185164358754495}}
 						Uuid{uint64{15318696607724717460,6045110293106184905}}
 						Uuid{uint64{5839525325585937867,9470424167665436894}}
+						Uuid{uint64{3564525018022983354,15815505540026274989}}
 					}
 					string %Name{"Linux"}
 					string %TargetPlatform{"Linux"}
@@ -135,13 +164,14 @@ AssetProfiles
 			o
 			{
 				Uuid %id{uint64{11850880575465069964,18068185164358754495}}
-				string %t{"plRenderPipelineProfileConfig"}
+				string %t{"plDedicatedServerConfig"}
 				uint32 %v{1}
 				p
 				{
-					VarDict %CameraPipelines{}
-					string %MainRenderPipeline{"{ c533e113-2a4c-4f42-a546-653c78f5e8a7 }"}
-					uint8 %MsaaSampleCount{1}
+					bool %DedicatedServer{false}
+					uint16 %GamePort{7777}
+					uint16 %TickRate{60}
+					bool %WriteContainerFiles{true}
 				}
 			}
 		}
@@ -165,7 +195,7 @@ AssetProfiles
 			}
 			o
 			{
-				Uuid %id{uint64{288558262873517458,9699341865981989901}}
+				Uuid %id{uint64{8533732567622071327,7303880961986261971}}
 				string %t{"plXRConfig"}
 				uint32 %v{2}
 				p
@@ -178,14 +208,26 @@ AssetProfiles
 			}
 			o
 			{
-				Uuid %id{uint64{923818555026311103,12972827684282822178}}
-				string %t{"plRenderPipelineProfileConfig"}
+				Uuid %id{uint64{288558262873517458,9699341865981989901}}
+				string %t{"plTextureAssetProfileConfig"}
 				uint32 %v{1}
 				p
 				{
-					VarDict %CameraPipelines{}
-					string %MainRenderPipeline{"{ c533e113-2a4c-4f42-a546-653c78f5e8a7 }"}
-					uint8 %MsaaSampleCount{1}
+					string %AndroidCompression{"plTexConvAndroidCompression::Astc6x6"}
+					uint16 %MaxResolution{16384}
+				}
+			}
+			o
+			{
+				Uuid %id{uint64{923818555026311103,12972827684282822178}}
+				string %t{"plDedicatedServerConfig"}
+				uint32 %v{1}
+				p
+				{
+					bool %DedicatedServer{false}
+					uint16 %GamePort{7777}
+					uint16 %TickRate{60}
+					bool %WriteContainerFiles{true}
 				}
 			}
 			o
@@ -202,6 +244,7 @@ AssetProfiles
 						Uuid{uint64{923818555026311103,12972827684282822178}}
 						Uuid{uint64{15844351413070786501,15792889753157021679}}
 						Uuid{uint64{288558262873517458,9699341865981989901}}
+						Uuid{uint64{8533732567622071327,7303880961986261971}}
 					}
 					string %Name{"Android"}
 					string %TargetPlatform{"Android"}
@@ -210,11 +253,13 @@ AssetProfiles
 			o
 			{
 				Uuid %id{uint64{15844351413070786501,15792889753157021679}}
-				string %t{"plTextureAssetProfileConfig"}
+				string %t{"plRenderPipelineProfileConfig"}
 				uint32 %v{1}
 				p
 				{
-					uint16 %MaxResolution{16384}
+					VarDict %CameraPipelines{}
+					string %MainRenderPipeline{"{ c533e113-2a4c-4f42-a546-653c78f5e8a7 }"}
+					uint8 %MsaaSampleCount{1}
 				}
 			}
 		}

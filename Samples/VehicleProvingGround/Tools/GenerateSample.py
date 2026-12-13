@@ -9,10 +9,10 @@ Usage: python Tools/GenerateSample.py <sdk root> [--project <dir>] [--no-templat
 Writes, under the project:
   plProject, RuntimeConfigs/*, Editor/*        the project files, with plasma.jolt, plasma.cameras and plasma.angelscript
   Surfaces/Asphalt|Grass|Ice.plSurfaceAsset   friction 1.0, 0.6 and 0.05
-  Meshes/CarWheel|TruckWheel.plMeshAsset      cylinder primitives along the wheel axle
-  Prefabs/Car.plPrefab                        the drivable car: player input, chase camera
+  Meshes/*Wheel.plMeshAsset                   cylinder primitives along the wheel axle
+  Prefabs/Car|Bike|Tank|Jeep|DriftCar.plPrefab   the drivable vehicles, each with a Driver child: player input, chase camera
   Prefabs/Truck.plPrefab                      a heavier parked truck, rear-wheel drive
-  Scripts/ResetVehicle.as + .plAngelScriptAsset   R puts the car back on the start pad
+  Scripts/VehicleSelect.as + .plAngelScriptAsset   1 to 5 pick the vehicle to drive, R puts it back on the start pad
   Scenes/ProvingGround.plScene                the test track
 
 and, in the package, Assets/Prefabs/Vehicles/JoltCar.plPrefab with its wheel mesh.
@@ -46,11 +46,8 @@ DOCUMENT_ROOT_ID = "u4{18096612296587978288,6449934965513159559}"
 TEMPLATE_SCENE_ID = "u4{14841776606954812814,5457590759842316574}"
 TEMPLATE_HASH = "u4 %Hash{16167880805885724146}"
 
-# the start pad: the car stands here, facing +X
+# the start pad: the vehicles stand on it in a row, facing +X
 START = (0.0, 0.0, 0.0)
-
-# how far above the start pad the car's root is put: its wheels at full droop then just touch the ground
-DROP_HEIGHT = 0.75
 
 # GUIDs of the assets this script writes
 ASPHALT = "surface:asphalt"
@@ -58,9 +55,26 @@ GRASS = "surface:grass"
 ICE = "surface:ice"
 CAR_WHEEL_MESH = "mesh:car wheel"
 TRUCK_WHEEL_MESH = "mesh:truck wheel"
+JEEP_WHEEL_MESH = "mesh:jeep wheel"
+BIKE_WHEEL_MESH = "mesh:bike wheel"
+TANK_WHEEL_MESH = "mesh:tank wheel"
 CAR_PREFAB = "prefab:car"
 TRUCK_PREFAB = "prefab:truck"
-RESET_SCRIPT = "script:reset vehicle"
+JEEP_PREFAB = "prefab:jeep"
+DRIFT_PREFAB = "prefab:drift car"
+BIKE_PREFAB = "prefab:bike"
+TANK_PREFAB = "prefab:tank"
+SELECT_SCRIPT = "script:vehicle select"
+
+# The drivable vehicles in key order (1 to 5), each with its prefab, its file name and its place in the row on the start pad
+# (y, left is -Y). The car is in the middle, in line with the straight.
+DRIVABLE = (
+    ("car", CAR_PREFAB, "Car", 0.0),
+    ("bike", BIKE_PREFAB, "Bike", -7.0),
+    ("tank", TANK_PREFAB, "Tank", -14.5),
+    ("jeep", JEEP_PREFAB, "Jeep", 7.0),
+    ("drift", DRIFT_PREFAB, "DriftCar", 14.0),
+)
 SCENE = "scene:proving ground"
 TEMPLATE_PREFAB = "template:jolt car"
 TEMPLATE_WHEEL_MESH = "template:jolt car wheel"
@@ -318,7 +332,10 @@ def slab(o: Objects, path: str, name: str, base: Base, position, half_extents, m
 class VehicleDesc:
     def __init__(self, kind: str):
         self.kind = kind
+        self.name = kind.capitalize()
+        self.component = "plJoltWheeledVehicleComponent"
         self.mass = 1300.0
+        self.center_of_mass_z = None  # the wheel height when None
         self.body_half = (2.1, 0.9, 0.3)
         self.body_z = 0.05
         self.cabin_half = (1.0, 0.8, 0.3)
@@ -341,16 +358,143 @@ class VehicleDesc:
         self.max_rpm = 6000.0
         self.differential = 3.42
         self.anti_roll = 1500.0
+        self.front_lateral_grip = 1.0
+        self.rear_lateral_grip = 1.0
+        self.wheels_per_side = 2  # 1: a motorcycle, on the centre line
+        self.vehicle_props = ""  # more properties of the vehicle component
+        self.extras = []  # visual-only boxes: (name, position, half extents, material)
+        self.camera_distance = 6.0
+        self.camera_height = 1.4
         self.drivable = True
         self.camera = True
         self.global_key = ""
+
+    def spawn_height(self) -> float:
+        """How high above the ground the root goes so that the wheels at full droop just touch it."""
+        return -self.wheel_z + self.wheel_radius + 0.05
+
+
+def float_array(name: str, values) -> str:
+    return var_array(name, [f"f{{{f32(v)}}}" for v in values])
 
 
 def car_desc(base: Base, kind: str) -> VehicleDesc:
     d = VehicleDesc(kind)
     d.body_material = base.red
     d.cabin_material = base.black
-    if kind == "truck":
+    if kind == "jeep":
+        # Long, soft suspension travel, big wheels and all-wheel drive, for the bumps, the ramp and the grass.
+        d.mass = 1800.0
+        d.body_half = (2.0, 0.95, 0.4)
+        d.body_z = 0.3
+        d.cabin_half = (0.95, 0.9, 0.38)
+        d.cabin_pos = (-0.45, 0.0, 1.08)
+        d.body_material = base.green
+        d.cabin_material = base.black
+        d.wheel_x = 1.45
+        d.wheel_y = 0.98
+        d.wheel_z = -0.25
+        d.wheel_radius = 0.46
+        d.wheel_width = 0.32
+        d.wheel_mesh = JEEP_WHEEL_MESH
+        d.max_steer = 34.0
+        d.suspension = (0.3, 0.75, 1.1, 0.45)
+        d.max_torque = 700.0
+        d.max_rpm = 5000.0
+        d.differential = 4.3
+        d.anti_roll = 600.0
+        d.extras = [("RollBar", (-0.45, 0.0, 1.62), (0.08, 0.9, 0.08), base.black)]
+        d.camera_distance = 6.5
+        d.camera_height = 1.8
+    elif kind == "drift":
+        # Rear-wheel drive with a strong engine, a locked differential, sharp steering and less grip at the back.
+        d.name = "DriftCar"
+        d.mass = 1250.0
+        d.body_half = (2.1, 0.88, 0.25)
+        d.body_z = 0.0
+        d.cabin_half = (0.9, 0.78, 0.25)
+        d.cabin_pos = (-0.4, 0.0, 0.5)
+        d.body_material = base.orange
+        d.cabin_material = base.black
+        d.max_steer = 45.0
+        d.front_driven = False
+        d.handbrake = 6000.0
+        d.suspension = (0.25, 0.42, 2.2, 0.6)
+        d.max_torque = 650.0
+        d.max_rpm = 7500.0
+        d.differential = 3.7
+        d.anti_roll = 3000.0
+        d.front_lateral_grip = 1.15
+        d.rear_lateral_grip = 0.75
+        d.vehicle_props = f"\t\tf %LimitedSlipRatio{{{f32(1.05)}}}\n"
+        d.extras = [("Spoiler", (-2.0, 0.0, 0.42), (0.15, 0.85, 0.03), base.black)]
+    elif kind == "bike":
+        # A 240 kg motorcycle: two wheels on the centre line, 150 Nm up to 10000 RPM and six gears. The lean controller keeps it up.
+        d.component = "plJoltMotorcycleComponent"
+        d.mass = 240.0
+        d.center_of_mass_z = -0.2
+        d.body_half = (0.7, 0.16, 0.2)
+        d.body_z = 0.05
+        d.cabin_half = (0.28, 0.18, 0.12)
+        d.cabin_pos = (0.2, 0.0, 0.35)
+        d.body_material = base.blue
+        d.cabin_material = base.black
+        d.wheels_per_side = 1
+        d.wheel_x = 0.75
+        d.wheel_y = 0.0
+        d.wheel_z = -0.3
+        d.wheel_radius = 0.31
+        d.wheel_width = 0.12
+        d.wheel_mesh = BIKE_WHEEL_MESH
+        d.max_steer = 30.0
+        d.front_driven = False
+        d.brake = 500.0
+        d.handbrake = 250.0
+        d.suspension = (0.3, 0.5, 1.6, 0.5)
+        d.max_torque = 150.0
+        d.max_rpm = 10000.0
+        d.differential = 1.93 * 40.0 / 16.0
+        d.anti_roll = 0.0
+        d.vehicle_props = float_array("GearRatios", (2.27, 1.63, 1.3, 1.09, 0.96, 0.88)) + float_array("ReverseGearRatios", (4.0,))
+        d.vehicle_props += f"\t\tf %ClutchStrength{{{f32(2.0)}}}\n"
+        d.extras = [("Rider", (-0.15, 0.0, 0.75), (0.18, 0.2, 0.38), base.white), ("Handlebar", (0.55, 0.0, 0.6), (0.04, 0.35, 0.03), base.black)]
+        d.camera_distance = 4.5
+        d.camera_height = 1.3
+    elif kind == "tank":
+        # Tracks: six road wheels a side, the rearmost driving each track. Steering slows one track; with no throttle the tracks run
+        # in opposite directions and the tank turns on the spot.
+        d.component = "plJoltTrackedVehicleComponent"
+        d.mass = 5000.0
+        d.body_half = (2.8, 1.0, 0.45)
+        d.body_z = 0.3
+        d.cabin_half = (1.1, 0.9, 0.35)
+        d.cabin_pos = (-0.3, 0.0, 1.1)
+        d.body_material = base.green
+        d.cabin_material = base.grey
+        d.wheels_per_side = 6
+        d.wheel_x = 2.2
+        d.wheel_y = 1.25
+        d.wheel_z = -0.2
+        d.wheel_radius = 0.35
+        d.wheel_width = 0.4
+        d.wheel_mesh = TANK_WHEEL_MESH
+        d.max_steer = 0.0
+        d.brake = 4000.0
+        d.handbrake = 0.0
+        d.suspension = (0.3, 0.55, 1.4, 0.7)
+        d.max_torque = 1400.0
+        d.max_rpm = 3500.0
+        d.differential = 6.0
+        d.anti_roll = 0.0
+        d.vehicle_props = float_array("GearRatios", (4.0, 3.0, 2.0, 1.0)) + float_array("ReverseGearRatios", (2.0,))
+        d.extras = [
+            ("Barrel", (1.9, 0.0, 1.2), (1.2, 0.09, 0.09), base.grey),
+            ("FenderLeft", (0.0, -1.25, 0.5), (2.95, 0.27, 0.05), base.black),
+            ("FenderRight", (0.0, 1.25, 0.5), (2.95, 0.27, 0.05), base.black),
+        ]
+        d.camera_distance = 9.0
+        d.camera_height = 2.6
+    elif kind == "truck":
         d.mass = 3500.0
         d.body_half = (2.8, 1.1, 0.45)
         d.body_z = 0.25
@@ -378,8 +522,22 @@ def car_desc(base: Base, kind: str) -> VehicleDesc:
     return d
 
 
+def wheel_layout(d: VehicleDesc):
+    """(label, x, y) of every wheel, front to back. Left is -Y."""
+    if d.wheels_per_side == 1:
+        return [("Front", d.wheel_x, 0.0), ("Rear", -d.wheel_x, 0.0)]
+    if d.wheels_per_side == 2:
+        return [("FrontLeft", d.wheel_x, -d.wheel_y), ("FrontRight", d.wheel_x, d.wheel_y), ("RearLeft", -d.wheel_x, -d.wheel_y), ("RearRight", -d.wheel_x, d.wheel_y)]
+    wheels = []
+    for i in range(d.wheels_per_side):
+        x = d.wheel_x - 2.0 * d.wheel_x * i / (d.wheels_per_side - 1)
+        wheels += [(f"Left{i + 1}", x, -d.wheel_y), (f"Right{i + 1}", x, d.wheel_y)]
+    return wheels
+
+
 def vehicle_objects(o: Objects, base: Base, d: VehicleDesc, wheel_material) -> str:
-    """The vehicle as objects under one root, which carries the actor, the vehicle and its input. Returns the root id."""
+    """The vehicle as objects under one root, which carries the actor and the vehicle. A drivable vehicle has a Driver child with
+    the player input and the chase camera: deactivating that object parks the vehicle and takes its camera away. Returns the root id."""
     children = []
 
     body_visual = o.game_object("body/visual", "Visual", scale=tuple(2.0 * h for h in d.body_half), components=[o.mesh("body/visual/mesh", base.box, d.body_material)])
@@ -388,9 +546,14 @@ def vehicle_objects(o: Objects, base: Base, d: VehicleDesc, wheel_material) -> s
     cabin_visual = o.game_object("cabin/visual", "Visual", scale=tuple(2.0 * h for h in d.cabin_half), components=[o.mesh("cabin/visual/mesh", base.box, d.cabin_material)])
     children.append(o.game_object("cabin", "Cabin", d.cabin_pos, components=[o.box_shape("cabin/shape", d.cabin_half)], children=[cabin_visual]))
 
+    for name, position, half, material in d.extras:
+        path = f"extra {name}"
+        visual = o.game_object(f"{path}/visual", "Visual", scale=tuple(2.0 * h for h in half), components=[o.mesh(f"{path}/visual/mesh", base.box, material)])
+        children.append(o.game_object(path, name, position, children=[visual]))
+
     s_min, s_max, s_freq, s_damp = d.suspension
-    for label, x, y in (("FrontLeft", d.wheel_x, -d.wheel_y), ("FrontRight", d.wheel_x, d.wheel_y), ("RearLeft", -d.wheel_x, -d.wheel_y), ("RearRight", -d.wheel_x, d.wheel_y)):
-        front = x > 0
+    for label, x, y in wheel_layout(d):
+        front = x > 0 if d.wheels_per_side <= 2 else False
         path = f"wheel {label}"
         props = f"\t\tf %Radius{{{f32(d.wheel_radius)}}}\n"
         props += f"\t\tf %Width{{{f32(d.wheel_width)}}}\n"
@@ -402,6 +565,7 @@ def vehicle_objects(o: Objects, base: Base, d: VehicleDesc, wheel_material) -> s
         props += f"\t\tb %Driven{{{1 if (d.front_driven if front else d.rear_driven) else 0}}}\n"
         props += f"\t\tf %BrakeTorque{{{f32(d.brake)}}}\n"
         props += f"\t\tf %HandbrakeTorque{{{f32(0.0 if front else d.handbrake)}}}\n"
+        props += f"\t\tf %LateralGrip{{{f32(d.front_lateral_grip if front else d.rear_lateral_grip)}}}\n"
         wheel = o.component(f"{path}/wheel", "plJoltVehicleWheelComponent", 1, props)
         tyre = o.game_object(f"{path}/tyre", "Tyre", components=[o.mesh(f"{path}/tyre/mesh", d.wheel_mesh, wheel_material)])
         children.append(o.game_object(path, f"Wheel{label}", (x, y, d.wheel_z), components=[wheel], children=[tyre]))
@@ -411,7 +575,7 @@ def vehicle_objects(o: Objects, base: Base, d: VehicleDesc, wheel_material) -> s
     actor = f"\t\tu1 %WeightCategory{{1}}\n\t\tf %Mass{{{f32(d.mass)}}}\n"
     actor += f"\t\tf %LinearDamping{{{f32(0.05)}}}\n\t\tf %AngularDamping{{{f32(0.05)}}}\n"
     actor += "\t\tb %CustomCenterOfMass{1}\n"
-    actor += f"\t\tVec3 %CenterOfMass{{{vec((0.0, 0.0, d.wheel_z))}}}\n"
+    actor += f"\t\tVec3 %CenterOfMass{{{vec((0.0, 0.0, d.wheel_z if d.center_of_mass_z is None else d.center_of_mass_z))}}}\n"
     actor += "\t\tb %ContinuousCollisionDetection{1}\n"
     components.append(o.component("actor", "plJoltDynamicActorComponent", 7, actor))
 
@@ -421,19 +585,17 @@ def vehicle_objects(o: Objects, base: Base, d: VehicleDesc, wheel_material) -> s
     vehicle += f"\t\tf %ShiftDownRPM{{{f32(d.max_rpm * 0.35)}}}\n"
     vehicle += f"\t\tf %DifferentialRatio{{{f32(d.differential)}}}\n"
     vehicle += f"\t\tf %AntiRollStiffness{{{f32(d.anti_roll)}}}\n"
-    components.append(o.component("vehicle", "plJoltWheeledVehicleComponent", 1, vehicle))
+    vehicle += d.vehicle_props
+    components.append(o.component("vehicle", d.component, 1, vehicle))
 
     if d.drivable:
-        components.append(o.component("player input", "plJoltVehiclePlayerInputComponent", 1))
-        components.append(o.component("input", "plInputComponent", 4, '\t\ts %InputSet{"Default"}\n'))
+        driver = [o.component("driver/player input", "plJoltVehiclePlayerInputComponent", 1), o.component("driver/input", "plInputComponent", 4, '\t\ts %InputSet{"Default"}\n')]
+        children.append(o.game_object("driver", "Driver", components=driver, children=[chase_camera(o, d)] if d.camera else [], tags=()))
 
-    if d.camera:
-        children.append(chase_camera(o))
-
-    return o.game_object("root", d.kind.capitalize(), components=components, children=children, global_key=d.global_key)
+    return o.game_object("root", d.name, components=components, children=children, global_key=d.global_key)
 
 
-def chase_camera(o: Objects) -> str:
+def chase_camera(o: Objects, d: VehicleDesc) -> str:
     """The game camera: a Main View camera, a camera director and a third-person view that follows the car."""
     camera = '\t\ts %UsageHint{"plCameraUsageHint::MainView"}\n'
     camera += f"\t\tf %FOV{{{f32(70.0)}}}\n\t\tf %NearPlane{{{f32(0.1)}}}\n\t\tf %FarPlane{{{f32(1000.0)}}}\n"
@@ -443,9 +605,10 @@ def chase_camera(o: Objects) -> str:
 
     director = var_array("Modifiers", [f"Uuid{{{damping}}}", f"Uuid{{{fov_kick}}}"])
 
+    # The Driver object sits at the vehicle's origin, so following it follows the vehicle.
     view = '\t\ts %TargetObject{".."}\n'
-    view += f"\t\tVec3 %TargetOffsetLow{{{vec((0, 0, 1.4))}}}\n\t\tVec3 %TargetOffsetHigh{{{vec((0, 0, 1.8))}}}\n"
-    view += f"\t\tf %MinDistance{{{f32(2.0)}}}\n\t\tf %MaxDistance{{{f32(6.0)}}}\n"
+    view += f"\t\tVec3 %TargetOffsetLow{{{vec((0, 0, d.camera_height))}}}\n\t\tVec3 %TargetOffsetHigh{{{vec((0, 0, d.camera_height + 0.4))}}}\n"
+    view += f"\t\tf %MinDistance{{{f32(2.0)}}}\n\t\tf %MaxDistance{{{f32(d.camera_distance)}}}\n"
     view += f"\t\tf %CeilingHeight{{{f32(12.0)}}}\n\t\tf %FloorHeight{{{f32(-2.0)}}}\n"
     view += "\t\tb %HitDynamicShapes{0}\n"
     view += '\t\ts %YawMode{"plCameraYawMode::FollowTarget"}\n'
@@ -459,7 +622,7 @@ def chase_camera(o: Objects) -> str:
         o.component("camera/director", "plCameraDirectorComponent", 1, director),
         o.component("camera/view", "plThirdPersonViewComponent", 2, view),
     ]
-    return o.game_object("camera", "ChaseCamera", (-6.0, 0.0, 2.5), components=components, tags=())
+    return o.game_object("camera", "ChaseCamera", (-d.camera_distance, 0.0, d.camera_height + 1.1), components=components, tags=())
 
 
 def prefab_document(doc_name: str, o: Objects, roots) -> str:
@@ -486,61 +649,150 @@ def vehicle_prefab(doc_name: str, base: Base, d: VehicleDesc) -> str:
 # The reset script
 
 
-RESET_SOURCE = """// Puts the player's car back on this object's place when the Reset action is pressed (R, or Y on a gamepad).
-// The object needs an Input component with the input set that has the Reset action.
-class ResetVehicle : plAngelScriptClass
-{
-    // The global key of the car's root object.
-    plString VehicleKey = "PlayerCar";
+def select_source(vehicles) -> str:
+    """The selection script. vehicles: (VehicleDesc, slot y) in key order; their places on the start pad are written into it."""
+    count = len(vehicles)
+    names = "   ".join(f"{i + 1} {d.name}" for i, (d, _) in enumerate(vehicles))
+    keys = "".join(f"            case {i + 1}: return \"{d.global_key}\";\n" for i, (d, _) in enumerate(vehicles))
+    names_case = "".join(f"            case {i + 1}: return \"{d.name}\";\n" for i, (d, _) in enumerate(vehicles))
+    places = "".join(f"            case {i + 1}: return plVec3(0, {y:.1f}, {d.spawn_height():.2f});\n" for i, (d, y) in enumerate(vehicles))
+    selects = "".join(f"        else if (msg.InputAction == \"Select{i + 1}\")\n            Select({i + 1});\n" for i in range(count))
 
-    // How far above this object the car is put down.
-    float DropHeight = 0.75;
+    return f"""// Hands the camera and the controls to one of the vehicles parked on the start pad: 1 to {count} on the keyboard, or left and
+// right on the D-pad. R (Y on a gamepad) puts the vehicle you drive back on its place.
+//
+// Each vehicle's root object has a global key and a Driver child with the player input and the chase camera. The vehicles you do
+// not drive have their Driver object deactivated and their brakes on. This object needs an Input component with the input set
+// that has the Select, NextVehicle, PreviousVehicle and Reset actions.
+class VehicleSelect : plAngelScriptClass
+{{
+    // The vehicle you drive, 1 to {count}.
+    int Selected = 1;
+
+    void OnSimulationStarted()
+    {{
+        Select(Selected);
+    }}
+
+    void Update()
+    {{
+        const plString sName = NameOf(Selected);
+        plStringBuilder sText;
+        sText.Set("{names}   (D-pad: next / previous, R: reset)\\nDriving: ", sName.GetView());
+        plDebug::DrawInfoText(sText.GetView(), plDebugTextPlacement::TopLeft, "Vehicles", plColor(1, 1, 1, 1));
+    }}
 
     void OnMsgInputActionTriggered(plMsgInputActionTriggered@ msg)
-    {
-        if (msg.TriggerState != plTriggerState::Activated || msg.InputAction != "Reset")
+    {{
+        if (msg.TriggerState != plTriggerState::Activated)
             return;
 
-        plGameObject@ car;
-        if (!GetWorld().TryGetObjectWithGlobalKey(plTempHashedString(VehicleKey.GetView()), car))
+        if (msg.InputAction == "Reset")
+            ResetSelected();
+{selects}        else if (msg.InputAction == "NextVehicle")
+            Select(Selected % {count} + 1);
+        else if (msg.InputAction == "PreviousVehicle")
+            Select((Selected + {count - 2}) % {count} + 1);
+    }}
+
+    plString KeyOf(int iVehicle)
+    {{
+        switch (iVehicle)
+        {{
+{keys}        }}
+        return "";
+    }}
+
+    plString NameOf(int iVehicle)
+    {{
+        switch (iVehicle)
+        {{
+{names_case}        }}
+        return "";
+    }}
+
+    // Where the vehicle's root goes, relative to this object: its place in the row, high enough for its wheels to touch down.
+    plVec3 PlaceOf(int iVehicle)
+    {{
+        switch (iVehicle)
+        {{
+{places}        }}
+        return plVec3(0, 0, 1);
+    }}
+
+    plGameObject@ FindVehicle(int iVehicle)
+    {{
+        const plString sKey = KeyOf(iVehicle);
+        plGameObject@ vehicle;
+        if (!GetWorld().TryGetObjectWithGlobalKey(plTempHashedString(sKey.GetView()), vehicle))
+            return null;
+        return vehicle;
+    }}
+
+    void Select(int iVehicle)
+    {{
+        Selected = iVehicle;
+
+        // Park the others first, so only one chase camera is ever active.
+        for (int i = 1; i <= {count}; ++i)
+        {{
+            if (i != iVehicle)
+                SetDriving(i, false);
+        }}
+
+        SetDriving(iVehicle, true);
+    }}
+
+    void SetDriving(int iVehicle, bool bDriving)
+    {{
+        plGameObject@ vehicle = FindVehicle(iVehicle);
+        if (vehicle is null)
             return;
 
-        plJoltVehicleComponent@ vehicle;
-        if (!car.TryGetComponentOfBaseType(@vehicle))
+        plGameObject@ driver = vehicle.FindChildByName(plTempHashedString("Driver"), false);
+        if (driver !is null)
+            driver.SetActiveFlag(bDriving);
+
+        // Deactivating the player input lets go of every input; a parked vehicle holds its brakes instead.
+        plJoltVehicleComponent@ component;
+        if (!bDriving && vehicle.TryGetComponentOfBaseType(@component))
+            component.SetDriverInput(0, 0, 1, 1);
+    }}
+
+    void ResetSelected()
+    {{
+        plGameObject@ vehicle = FindVehicle(Selected);
+        if (vehicle is null)
             return;
 
-        const plTransform start = GetOwner().GetGlobalTransform();
-        vehicle.Teleport(start.m_vPosition + plVec3(0, 0, DropHeight), start.m_qRotation);
-    }
-}
+        plJoltVehicleComponent@ component;
+        if (!vehicle.TryGetComponentOfBaseType(@component))
+            return;
+
+        const plTransform pad = GetOwner().GetGlobalTransform();
+        component.Teleport(pad.m_vPosition + PlaceOf(Selected), pad.m_qRotation);
+    }}
+}}
 """
 
 
-def reset_script_asset() -> str:
-    doc_id = u4(RESET_SCRIPT)
-    meta_id = u4(RESET_SCRIPT + "/exposed parameters")
-    p_key = u4(RESET_SCRIPT + "/parameter key")
-    p_drop = u4(RESET_SCRIPT + "/parameter drop")
-    e_key = u4(RESET_SCRIPT + "/exposed key")
-    e_drop = u4(RESET_SCRIPT + "/exposed drop")
-    props_id = u4(RESET_SCRIPT + "/properties")
+def select_script_asset(source: str) -> str:
+    doc_id = u4(SELECT_SCRIPT)
+    meta_id = u4(SELECT_SCRIPT + "/exposed parameters")
+    props_id = u4(SELECT_SCRIPT + "/properties")
 
-    objects = obj(p_key, "plAngelScriptParameter", 1, '\t\ts %Declaration{"plString VehicleKey = \\"PlayerCar\\""}\n\t\ts %DefaultValue{"PlayerCar"}\n\t\tb %Expose{1}\n\t\ts %Name{"VehicleKey"}\n')
-    objects += obj(p_drop, "plAngelScriptParameter", 1, f'\t\ts %Declaration{{"float DropHeight = {DROP_HEIGHT}"}}\n\t\tf %DefaultValue{{{f32(DROP_HEIGHT)}}}\n\t\tb %Expose{{1}}\n\t\ts %Name{{"DropHeight"}}\n')
-    props = '\t\ts %ClassName{"ResetVehicle"}\n'
+    props = '\t\ts %ClassName{"VehicleSelect"}\n'
     props += f"\t\ts %Code{{{text('')}}}\n"
     props += "\t\tVarArray %Dependencies{}\n"
-    props += var_array("Parameters", [f"Uuid{{{p_key}}}", f"Uuid{{{p_drop}}}"])
+    props += "\t\tVarArray %Parameters{}\n"
     props += '\t\ts %Source{"plAngelScriptCodeMode::FromFile"}\n'
-    props += '\t\ts %SourceFile{"Scripts/ResetVehicle.as"}\n'
-    objects += obj(props_id, "plAngelScriptAssetProperties", 1, props)
+    props += '\t\ts %SourceFile{"Scripts/VehicleSelect.as"}\n'
+    objects = obj(props_id, "plAngelScriptAssetProperties", 1, props)
     objects += obj(DOCUMENT_ROOT_ID, "plDocumentRoot", 1, var_array("Children", [f"Uuid{{{props_id}}}"]), name="ObjectTree")
     body = "Objects\n{\n" + objects + "}\nTypes\n{\n}\n"
 
-    exposed = obj(e_key, "plExposedParameter", 2, '\t\tVarArray %Attributes{}\n\t\ts %DefaultValue{"PlayerCar"}\n\t\ts %Name{"VehicleKey"}\n\t\ts %Type{""}\n')
-    exposed += obj(e_drop, "plExposedParameter", 2, f'\t\tVarArray %Attributes{{}}\n\t\tf %DefaultValue{{{f32(DROP_HEIGHT)}}}\n\t\ts %Name{{"DropHeight"}}\n\t\ts %Type{{""}}\n')
-    exposed += obj(meta_id, "plExposedParameters", 3, var_array("Parameters", [f"Uuid{{{e_key}}}", f"Uuid{{{e_drop}}}"]))
-    return header("AngelScript", doc_id, [], body + RESET_SOURCE, meta_id=meta_id, dependencies=["Scripts/ResetVehicle.as"], extra=exposed) + body
+    exposed = obj(meta_id, "plExposedParameters", 3, "\t\tVarArray %Parameters{}\n")
+    return header("AngelScript", doc_id, [], body + source, meta_id=meta_id, dependencies=["Scripts/VehicleSelect.as"], extra=exposed) + body
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -554,16 +806,16 @@ def track(o: Objects, base: Base):
     # The ground: 400 m x 400 m of asphalt, its top at z = 0.
     roots.append(slab(o, "ground", "Ground", base, (0, 0, -0.5), (200.0, 200.0, 0.5), base.grey, surface=ASPHALT))
 
-    # Start pad, with the reset script and its input.
-    reset_props = "\t\tb %HandleGlobalEvents{0}\n"
-    reset_props += f"\t\tVarDict %Parameters\n\t\t{{\n\t\t\ts %VehicleKey{{\"PlayerCar\"}}\n\t\t\tf %DropHeight{{{f32(DROP_HEIGHT)}}}\n\t\t}}\n"
-    reset_props += "\t\tb %PassThroughUnhandledEvents{0}\n"
-    reset_props += f"\t\ts %ScriptClass{{{o.asset(RESET_SCRIPT)}}}\n"
-    reset_props += "\t\tTime %UpdateInterval{d{0}}\n"
-    reset = o.component("start/reset", "plScriptComponent", 3, reset_props)
-    reset_input = o.component("start/input", "plInputComponent", 4, '\t\ts %InputSet{"Default"}\n')
-    pad_visual = o.game_object("start/visual", "Visual", (0, 0, 0.005), scale=(8.0, 5.0, 0.01), components=[o.mesh("start/visual/mesh", base.box, base.yellow, shadow=False)])
-    roots.append(o.game_object("start", "StartPad", START, components=[reset, reset_input], children=[pad_visual]))
+    # Start pad, wide enough for the row of vehicles, with the selection script and its input.
+    select_props = "\t\tb %HandleGlobalEvents{0}\n"
+    select_props += "\t\tVarDict %Parameters{}\n"
+    select_props += "\t\tb %PassThroughUnhandledEvents{0}\n"
+    select_props += f"\t\ts %ScriptClass{{{o.asset(SELECT_SCRIPT)}}}\n"
+    select_props += "\t\tTime %UpdateInterval{d{0}}\n"
+    select = o.component("start/select", "plScriptComponent", 3, select_props)
+    select_input = o.component("start/input", "plInputComponent", 4, '\t\ts %InputSet{"Default"}\n')
+    pad_visual = o.game_object("start/visual", "Visual", (0, 0, 0.005), scale=(9.0, 36.0, 0.01), components=[o.mesh("start/visual/mesh", base.box, base.yellow, shadow=False)])
+    roots.append(o.game_object("start", "StartPad", START, components=[select, select_input], children=[pad_visual]))
 
     # The straight: 200 m of darker lane along +X, with 50 m markers.
     lane = o.game_object("straight/visual", "Visual", (110.0, 0, 0.004), scale=(200.0, 8.0, 0.008), components=[o.mesh("straight/visual/mesh", base.box, base.black, shadow=False)])
@@ -658,11 +910,14 @@ def scene_document(sdk: Path, base: Base) -> str:
     o = Objects(SCENE)
     roots = track(o, base)
 
-    # The cars, as prefab instances that the engine creates at runtime.
-    car = o.component("car/prefab", "plPrefabReferenceComponent", 5, f"\t\ts %Prefab{{{o.asset(CAR_PREFAB)}}}\n")
-    roots.append(o.game_object("car", "PlayerCar", (START[0], START[1], START[2] + DROP_HEIGHT), components=[car], tags=()))
+    # The vehicles, as prefab instances that the engine creates at runtime: the drivable ones in a row on the start pad, the truck
+    # behind them.
+    for kind, prefab, name, y in DRIVABLE:
+        d = car_desc(base, kind)
+        component = o.component(f"{kind}/prefab", "plPrefabReferenceComponent", 5, f"\t\ts %Prefab{{{o.asset(prefab)}}}\n")
+        roots.append(o.game_object(kind, name, (START[0], START[1] + y, START[2] + d.spawn_height()), components=[component], tags=()))
     truck = o.component("truck/prefab", "plPrefabReferenceComponent", 5, f"\t\ts %Prefab{{{o.asset(TRUCK_PREFAB)}}}\n")
-    roots.append(o.game_object("truck", "ParkedTruck", (-2.0, 12.0, 0.8), yaw(-20.0), components=[truck], tags=()))
+    roots.append(o.game_object("truck", "ParkedTruck", (-14.0, 6.0, 0.8), yaw(-20.0), components=[truck], tags=()))
 
     marker = "Objects\n{\n"
     assert marker in doc
@@ -694,6 +949,13 @@ INPUT_ACTIONS = (
     ("ShiftUp", ("keyboard_e", "controller0_right_shoulder")),
     ("ShiftDown", ("keyboard_q", "controller0_left_shoulder")),
     ("Reset", ("keyboard_r", "controller0_button_y")),
+    ("Select1", ("keyboard_1",)),
+    ("Select2", ("keyboard_2",)),
+    ("Select3", ("keyboard_3",)),
+    ("Select4", ("keyboard_4",)),
+    ("Select5", ("keyboard_5",)),
+    ("NextVehicle", ("controller0_pad_right",)),
+    ("PreviousVehicle", ("controller0_pad_left",)),
 )
 
 
@@ -756,16 +1018,25 @@ def main() -> None:
     write(project / "Surfaces/Grass.plSurfaceAsset", surface_asset(GRASS, 0.6))
     write(project / "Surfaces/Ice.plSurfaceAsset", surface_asset(ICE, 0.05, 0.05))
 
-    car = car_desc(base, "car")
     truck = car_desc(base, "truck")
-    car.global_key = "PlayerCar"
-    write(project / "Meshes/CarWheel.plMeshAsset", wheel_mesh_asset(CAR_WHEEL_MESH, car.wheel_radius, car.wheel_width, base.black))
     write(project / "Meshes/TruckWheel.plMeshAsset", wheel_mesh_asset(TRUCK_WHEEL_MESH, truck.wheel_radius, truck.wheel_width, base.black))
-    write(project / "Prefabs/Car.plPrefab", vehicle_prefab(CAR_PREFAB, base, car))
     write(project / "Prefabs/Truck.plPrefab", vehicle_prefab(TRUCK_PREFAB, base, truck))
 
-    write(project / "Scripts/ResetVehicle.as", RESET_SOURCE)
-    write(project / "Scripts/ResetVehicle.plAngelScriptAsset", reset_script_asset())
+    # The drift car shares the car's wheels.
+    wheel_meshes = {CAR_WHEEL_MESH: "CarWheel", JEEP_WHEEL_MESH: "JeepWheel", BIKE_WHEEL_MESH: "BikeWheel", TANK_WHEEL_MESH: "TankWheel"}
+    drivable = []
+    for kind, prefab, name, y in DRIVABLE:
+        d = car_desc(base, kind)
+        d.global_key = d.name
+        assert d.name == name, f"{kind}: the root is called {d.name}, the scene calls it {name}"
+        if d.wheel_mesh in wheel_meshes:
+            write(project / f"Meshes/{wheel_meshes.pop(d.wheel_mesh)}.plMeshAsset", wheel_mesh_asset(d.wheel_mesh, d.wheel_radius, d.wheel_width, base.black))
+        write(project / f"Prefabs/{name}.plPrefab", vehicle_prefab(prefab, base, d))
+        drivable.append((d, y))
+
+    source = select_source(drivable)
+    write(project / "Scripts/VehicleSelect.as", source)
+    write(project / "Scripts/VehicleSelect.plAngelScriptAsset", select_script_asset(source))
 
     write(project / "Scenes/ProvingGround.plScene", scene_document(args.sdk, base))
 

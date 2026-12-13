@@ -2,23 +2,14 @@
 
 #include <JoltPlugin/Vehicles/JoltVehicleComponent.h>
 
-class PL_JOLTPLUGIN_DLL plJoltWheeledVehicleComponentManager : public plComponentManager<class plJoltWheeledVehicleComponent>
+namespace JPH
 {
-public:
-  using SUPER = plComponentManager<plJoltWheeledVehicleComponent>;
+  class VehicleEngineSettings;
+  class VehicleTransmissionSettings;
+  class WheeledVehicleControllerSettings;
+} // namespace JPH
 
-  plJoltWheeledVehicleComponentManager(plWorld* pWorld);
-  ~plJoltWheeledVehicleComponentManager();
-
-private:
-  friend class plJoltWorldModule;
-
-  /// \brief Called by the Jolt world module before it starts the physics update.
-  void UpdateVehiclesPreStep();
-
-  /// \brief Called by the Jolt world module after the physics update finished and the bodies were written back.
-  void UpdateVehiclesPostStep(plTime deltaTime);
-};
+using plJoltWheeledVehicleComponentManager = plJoltVehicleComponentManager<class plJoltWheeledVehicleComponent>;
 
 /// \brief A car or truck: an engine, a gearbox and differentials that drive some of its wheels.
 ///
@@ -117,7 +108,15 @@ public:
 protected:
   virtual JPH::VehicleControllerSettings* CreateControllerSettings(JPH::VehicleConstraintSettings& inout_settings) override;
   virtual JPH::WheelSettings* CreateWheelSettings(const plJoltVehicleWheelComponent& wheel, const plJoltVehicleWheelState& state) override;
+  virtual bool HasPendingRequest() const override { return m_bGearRequested; }
   virtual void PreStep() override;
+
+  /// \brief Fills the engine and the gearbox from the properties, and resets the engine and gear telemetry.
+  void FillEngineAndGearbox(JPH::VehicleEngineSettings& out_engine, JPH::VehicleTransmissionSettings& out_gearbox);
+
+  /// \brief Fills the engine, the gearbox and the differentials from the properties, and adds the anti-roll bars. The motorcycle
+  /// uses it for its own settings type.
+  void FillWheeledControllerSettings(JPH::WheeledVehicleControllerSettings& out_controller, JPH::VehicleConstraintSettings& inout_settings);
   virtual void PostStepController(plTime deltaTime) override;
   virtual void GetTelemetry(plHybridArray<plJoltVehicleTelemetryValue, 8>& out_values) const override;
   virtual void BuildDebugText(plStringBuilder& out_sText) const override;

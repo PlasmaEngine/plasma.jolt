@@ -22,6 +22,8 @@
 #include <RendererCore/Debug/DebugRenderer.h>
 
 plCVarBool cvar_JoltDebugDrawVehicles("Jolt.DebugDraw.Vehicles", false, plCVarFlags::None, "Draws the wheels, suspension and contacts of Jolt vehicles and their telemetry.");
+plCVarFloat cvar_JoltVehiclesDebugThrottle("Jolt.Vehicles.DebugThrottle", 0.0f, plCVarFlags::None, "When not 0, drives every vehicle at this throttle (-1 to 1) instead of its own input. For testing scenes without input.");
+plCVarFloat cvar_JoltVehiclesDebugSteer("Jolt.Vehicles.DebugSteer", 0.0f, plCVarFlags::None, "Steering (-1 left to 1 right) for every vehicle while Jolt.Vehicles.DebugThrottle is not 0.");
 
 // clang-format off
 PL_IMPLEMENT_MESSAGE_TYPE(plMsgVehicleDriverInput);
@@ -440,6 +442,13 @@ void plJoltVehicleComponent::CreateVehicle()
 
   settings.mController = CreateControllerSettings(settings);
 
+  // The vehicle type logged why it cannot be built.
+  if (settings.mController == nullptr)
+  {
+    m_Wheels.Clear();
+    return;
+  }
+
   plJoltWorldModule* pModule = GetWorld()->GetOrCreateModule<plJoltWorldModule>();
   JPH::PhysicsSystem* pSystem = pModule->GetJoltSystem();
 
@@ -572,6 +581,24 @@ void plJoltVehicleComponent::WakeUp()
 
   if (bodies.IsAdded(bodyId) && !bodies.IsActive(bodyId))
     bodies.ActivateBody(bodyId);
+}
+
+void plJoltVehicleComponent::UpdatePreStep()
+{
+  if (!IsActiveAndSimulating() || m_pConstraint == nullptr)
+    return;
+
+  if (cvar_JoltVehiclesDebugThrottle != 0.0f)
+  {
+    SetDriverInput(cvar_JoltVehiclesDebugThrottle, cvar_JoltVehiclesDebugSteer, 0.0f, 0.0f);
+  }
+
+  if (m_fForwardInput != 0.0f || m_fRightInput != 0.0f || m_fBrakeInput != 0.0f || m_fHandbrakeInput != 0.0f || HasPendingRequest())
+  {
+    WakeUp();
+  }
+
+  PreStep();
 }
 
 void plJoltVehicleComponent::PostStep(plTime deltaTime)

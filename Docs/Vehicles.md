@@ -1,17 +1,20 @@
 # Jolt Vehicles
 
-Wheeled vehicles (cars, trucks, buggies) built on Jolt's vehicle constraint: wheels with suspension and tyre grip, an
-engine, a gearbox, differentials and anti-roll bars. A vehicle is made of ordinary objects, so it works in prefabs,
+Cars, trucks, motorcycles and tracked vehicles built on Jolt's vehicle constraint: wheels with suspension and tyre grip,
+an engine, a gearbox, differentials and anti-roll bars. A vehicle is made of ordinary objects, so it works in prefabs,
 scenes and scripts like any other physics object.
 
 | Component | Goes on | Does |
 | --- | --- | --- |
-| **Jolt Wheeled Vehicle** (`plJoltWheeledVehicleComponent`) | The chassis object | The vehicle: engine, gearbox, drivetrain, telemetry |
+| **Jolt Wheeled Vehicle** (`plJoltWheeledVehicleComponent`) | The chassis object | A car or truck: engine, gearbox, drivetrain, telemetry |
+| **Jolt Motorcycle** (`plJoltMotorcycleComponent`) | The chassis object | A two-wheeler that balances and leans into turns. Everything the wheeled vehicle has, plus the lean settings |
+| **Jolt Tracked Vehicle** (`plJoltTrackedVehicleComponent`) | The chassis object | A tank: the wheels on each side form a track, steering slows one track, and with no throttle it turns on the spot |
 | **Jolt Vehicle Wheel** (`plJoltVehicleWheelComponent`) | One child object per wheel | Wheel size, suspension, steering, brakes, grip |
-| **Jolt Vehicle Player Input** (`plJoltVehiclePlayerInputComponent`) | The chassis object, or any object above it | Turns input actions into driver input |
+| **Jolt Vehicle Player Input** (`plJoltVehiclePlayerInputComponent`) | The chassis object, or an object under it | Turns input actions into driver input |
 
 A ready-made car is in the package: `Prefabs/Vehicles/JoltCar.plPrefab`. The **Vehicle Proving Ground** sample
-(`Samples/VehicleProvingGround`) is a test track with a drivable car, a chase camera and a reset script.
+(`Samples/VehicleProvingGround`) is a test track with five drivable vehicles (a car, a motorcycle, a tank, an off-road
+jeep and a drift car), chase cameras and a script that switches between them.
 
 ## Building a vehicle
 
@@ -131,6 +134,56 @@ All messages are sent on the main thread after the physics step, never from insi
 The vehicle also handles `plMsgVehicleDriverInput` (Forward, Right, Brake, Handbrake), which does the same as
 `SetDriverInput`.
 
+## Jolt Motorcycle
+
+Set up like a wheeled vehicle, with two wheels on the chassis's centre line (y = 0): a front wheel that steers (a Max
+Steer Angle) and is not driven, and a driven rear wheel. A motorcycle with another number of wheels logs a warning.
+
+Jolt's lean controller keeps the motorcycle upright when it stands and leans it into a turn as far as speed and
+steering need. It also limits the steering at speed so that a turn never asks for more lean than Max Lean Angle.
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| Max Lean Angle | 45° | The most the motorcycle leans in a turn |
+| Lean Spring Constant | 5000 | How strongly the controller pulls the motorcycle to the lean it wants |
+| Lean Spring Damping | 1000 | How strongly it damps the lean. Each physics step uses at most half of roll inertia ÷ step time, the most that stays stable, so a light or narrow chassis gets less than this |
+| Lean Smoothing | 0.8 | How much the wanted lean is smoothed from step to step (0 none, towards 1 very smooth) |
+
+`GetLeanAngleDegrees()` returns the current lean (positive to the right), and the telemetry adds `Vehicle.Lean`.
+
+For a road bike: about 240 kg with the centre of mass well below the seat, Max Torque 150 Nm up to 10000 RPM, six gears
+(2.27, 1.63, 1.3, 1.09, 0.96, 0.88), Differential Ratio 4.8 and Clutch Strength 2. The sample's `Bike.plPrefab` is set
+up like this.
+
+The drivetrain properties that need a left and a right wheel (Limited Slip Ratio, Anti Roll Stiffness) are hidden in the
+editor.
+
+## Jolt Tracked Vehicle
+
+Set up like a wheeled vehicle, with road wheels on both sides of the chassis. The wheels on the left (−Y) form the left
+track and those on the right the right track. On each side the rearmost wheel with **Driven** ticked drives the track
+(the rearmost wheel when none is ticked); the other wheels carry the load and follow. A tracked vehicle without wheels
+on both sides logs an error and is not created.
+
+The engine, gearbox and Differential Ratio (here the ratio of each track's drive) are those of the wheeled vehicle.
+Steering slows the track on the inside of the turn. With the throttle below Pivot Threshold and some steering, the
+tracks run in opposite directions and the vehicle turns on the spot. Max Steer Angle on the wheels is not used.
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| Track Inertia | 10 kg m² | How hard a track is to get moving |
+| Track Angular Damping | 0.5 | Track friction |
+| Track Brake Torque | 15000 Nm | The brake on each track at full brake (the handbrake brakes the same) |
+| Steer Strength | 0.8 | How much full steering slows the inner track: 0 not at all, 0.95 almost to a stop |
+| Pivot Threshold | 0.1 | Below this much throttle, steering turns the vehicle on the spot |
+
+`GetLeftTrackSpeed()` and `GetRightTrackSpeed()` return the track speeds in m/s, and the telemetry adds
+`Vehicle.LeftTrackSpeed` and `Vehicle.RightTrackSpeed`. Tracks report no tyre slip.
+
+A tank of about 5000 kg drives well with Max Torque 1400 Nm up to 3500 RPM, gears 4, 3, 2, 1, one reverse gear of 2 and
+Differential Ratio 6, as the sample's `Tank.plPrefab` has. The differential and anti-roll properties are hidden in the
+editor.
+
 ## Jolt Vehicle Wheel
 
 | Group | Property | Default | Meaning |
@@ -157,7 +210,11 @@ In the editor, a wheel shows its size as a cylinder and its suspension travel as
 ## Jolt Vehicle Player Input
 
 Reads input actions through an **Input** component on its own object or an object above it, and drives the vehicle
-on its object.
+on its own object or the nearest one above it.
+
+To switch which vehicle the player drives, put the Player Input, the Input component and the chase camera on a child
+object of each vehicle (the sample calls it `Driver`) and activate only the one being driven. Deactivating the Player
+Input lets go of every input; call `SetDriverInput(0, 0, 1, 1)` afterwards to leave the vehicle with its brakes on.
 
 | Property | Default | Meaning |
 | --- | --- | --- |
@@ -189,7 +246,7 @@ The sample's `InputConfig.ddl` has all of them, for keyboard and gamepad.
 - `Jolt.DebugDraw.Vehicles 1` draws each vehicle's wheels, suspension and contacts, and a text panel next to it with
   speed, RPM, gear and per-wheel compression, slip and load.
 - `Jolt.DebugDraw.Constraints` shows the vehicle with the other constraints.
-- `Jolt.Vehicles.DebugThrottle 0.5` drives every wheeled vehicle at that throttle instead of its own input, and
+- `Jolt.Vehicles.DebugThrottle 0.5` drives every vehicle at that throttle instead of its own input, and
   `Jolt.Vehicles.DebugSteer` steers them (−1 left to 1 right). Useful for trying a scene, or for automated runs, without
   input. Set the throttle back to 0 to hand control back.
 - A vehicle that is not created logs why: no Jolt Dynamic Actor (or a kinematic one), no shapes, no wheels, or a wheel

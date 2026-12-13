@@ -146,3 +146,80 @@ InputAction
 		float %Scale{1}
 	}
 }
+InputAction
+{
+	string %Set{"Default"}
+	string %Action{"Select1"}
+	bool %TimeScale{false}
+	Slot
+	{
+		string %Key{"keyboard_1"}
+		float %Scale{1}
+	}
+}
+InputAction
+{
+	string %Set{"Default"}
+	string %Action{"Select2"}
+	bool %TimeScale{false}
+	Slot
+	{
+		string %Key{"keyboard_2"}
+		float %Scale{1}
+	}
+}
+InputAction
+{
+	string %Set{"Default"}
+	string %Action{"Select3"}
+	bool %TimeScale{false}
+	Slot
+	{
+		string %Key{"keyboard_3"}
+		float %Scale{1}
+	}
+}
+InputAction
+{
+	string %Set{"Default"}
+	string %Action{"Select4"}
+	bool %TimeScale{false}
+	Slot
+	{
+		string %Key{"keyboard_4"}
+		float %Scale{1}
+	}
+}
+InputAction
+{
+	string %Set{"Default"}
+	string %Action{"Select5"}
+	bool %TimeScale{false}
+	Slot
+	{
+		string %Key{"keyboard_5"}
+		float %Scale{1}
+	}
+}
+InputAction
+{
+	string %Set{"Default"}
+	string %Action{"NextVehicle"}
+	bool %TimeScale{false}
+	Slot
+	{
+		string %Key{"controller0_pad_right"}
+		float %Scale{1}
+	}
+}
+InputAction
+{
+	string %Set{"Default"}
+	string %Action{"PreviousVehicle"}
+	bool %TimeScale{false}
+	Slot
+	{
+		string %Key{"controller0_pad_left"}
+		float %Scale{1}
+	}
+}

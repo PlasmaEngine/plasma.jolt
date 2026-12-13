@@ -51,6 +51,8 @@ PL_STATICLINK_LIBRARY(JoltPlugin)
   PL_STATICLINK_REFERENCE(JoltPlugin_System_JoltContacts);
   PL_STATICLINK_REFERENCE(JoltPlugin_System_JoltCore);
   PL_STATICLINK_REFERENCE(JoltPlugin_System_JoltWorldModule);
+  PL_STATICLINK_REFERENCE(JoltPlugin_Vehicles_Implementation_JoltMotorcycleComponent);
+  PL_STATICLINK_REFERENCE(JoltPlugin_Vehicles_Implementation_JoltTrackedVehicleComponent);
   PL_STATICLINK_REFERENCE(JoltPlugin_Vehicles_Implementation_JoltVehicleComponent);
   PL_STATICLINK_REFERENCE(JoltPlugin_Vehicles_Implementation_JoltVehiclePlayerInputComponent);
   PL_STATICLINK_REFERENCE(JoltPlugin_Vehicles_Implementation_JoltVehicleWheelComponent);

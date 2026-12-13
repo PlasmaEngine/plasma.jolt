@@ -426,12 +426,31 @@ void plCharacterClothComponent_PropertyMetaStateEventHandler(plPropertyMetaState
 void plWheeledVehicleComponent_PropertyMetaStateEventHandler(plPropertyMetaStateEvent& e)
 {
   static const plRTTI* pRtti = plRTTI::FindTypeByName("plJoltWheeledVehicleComponent");
-  PL_ASSERT_DEBUG(pRtti != nullptr, "Did the typename change?");
+  static const plRTTI* pMotorcycleRtti = plRTTI::FindTypeByName("plJoltMotorcycleComponent");
+  static const plRTTI* pTrackedRtti = plRTTI::FindTypeByName("plJoltTrackedVehicleComponent");
+  PL_ASSERT_DEBUG(pRtti != nullptr && pMotorcycleRtti != nullptr && pTrackedRtti != nullptr, "Did a typename change?");
 
-  if (e.m_pObject->GetTypeAccessor().GetType() != pRtti)
+  const plRTTI* pType = e.m_pObject->GetTypeAccessor().GetType();
+  if (!pType->IsDerivedFrom(pRtti))
     return;
 
   auto& props = *e.m_pPropertyStates;
+
+  // Tracks have no differentials or anti-roll bars: the gearbox drives one wheel per track.
+  if (pType == pTrackedRtti)
+  {
+    props["LimitedSlipRatio"].m_Visibility = plPropertyUiState::Invisible;
+    props["AxleLimitedSlipRatio"].m_Visibility = plPropertyUiState::Invisible;
+    props["AxleTorqueShares"].m_Visibility = plPropertyUiState::Invisible;
+    props["AntiRollStiffness"].m_Visibility = plPropertyUiState::Invisible;
+  }
+
+  // A motorcycle has one wheel per axle, so there is nothing to split between left and right or to roll against.
+  if (pType == pMotorcycleRtti)
+  {
+    props["LimitedSlipRatio"].m_Visibility = plPropertyUiState::Invisible;
+    props["AntiRollStiffness"].m_Visibility = plPropertyUiState::Invisible;
+  }
 
   // The shift points and timings only drive the automatic gearbox.
   const bool bAutomatic = e.m_pObject->GetTypeAccessor().GetValue("Automatic").ConvertTo<bool>();
