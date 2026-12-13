@@ -1,0 +1,89 @@
+HeaderV2
+{
+o
+{
+	Uuid %id{u4{1133347148066323608,6255656419106834284}}
+	s %t{"plAssetDocumentInfo"}
+	u3 %v{2}
+	s %n{"Header"}
+	p
+	{
+		s %AssetType{"Mesh"}
+		VarArray %Dependencies{}
+		Uuid %DocumentID{u4{1133347148066323608,6255656419106834284}}
+		u4 %Hash{12118085900591143215}
+		VarArray %MetaInfo{}
+		VarArray %Outputs{}
+		VarArray %PackageDeps
+		{
+			s{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
+		}
+		VarArray %References
+		{
+			s{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
+		}
+	}
+}
+}
+Objects
+{
+o
+{
+	Uuid %id{u4{7464632141996387230,5962724161950357752}}
+	s %t{"plMaterialResourceSlot"}
+	u3 %v{1}
+	p
+	{
+		s %Label{"Default"}
+		s %Resource{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
+	}
+}
+o
+{
+	Uuid %id{u4{9186352530161864849,6652727131898609911}}
+	s %t{"plMeshAssetProperties"}
+	u3 %v{9}
+	p
+	{
+		Angle %Angle{f{0xDB0FC940}}
+		b %Cap{1}
+		b %Cap2{1}
+		u2 %Detail{24}
+		u2 %Detail2{1}
+		b %FlipForwardDir{0}
+		f %Height{0x8FC2753E}
+		s %ImportTransform{"plMeshImportTransform::Custom"}
+		VarArray %Materials
+		{
+			Uuid{u4{7464632141996387230,5962724161950357752}}
+		}
+		s %MeshFile{""}
+		s %PrimitiveType{"plMeshPrimitive::Cylinder"}
+		f %Radius{0xEC51B83E}
+		f %Radius2{0xEC51B83E}
+		b %RecalculateNormals{0}
+		b %RecalculateTangents{1}
+		s %RightDir{"plBasisAxis::PositiveZ"}
+		f %UniformScaling{0x0000803F}
+		s %UpDir{"plBasisAxis::PositiveY"}
+		b %VirtualGeometry{0}
+	}
+}
+o
+{
+	Uuid %id{u4{18096612296587978288,6449934965513159559}}
+	s %t{"plDocumentRoot"}
+	u3 %v{1}
+	s %n{"ObjectTree"}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{9186352530161864849,6652727131898609911}}
+		}
+	}
+}
+}
+Types
+{
+}

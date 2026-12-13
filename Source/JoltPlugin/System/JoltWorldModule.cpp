@@ -31,6 +31,9 @@
 #include <JoltPlugin/System/JoltWorldModule.h>
 #include <JoltPlugin/Utilities/JoltConversionUtils.h>
 #include <JoltPlugin/Utilities/JoltUserData.h>
+#include <JoltPlugin/Vehicles/JoltMotorcycleComponent.h>
+#include <JoltPlugin/Vehicles/JoltTrackedVehicleComponent.h>
+#include <JoltPlugin/Vehicles/JoltWheeledVehicleComponent.h>
 #include <Physics/Collision/CollisionCollectorImpl.h>
 #include <Physics/Collision/Shape/Shape.h>
 #include <RendererCore/Meshes/CustomMeshComponent.h>
@@ -819,6 +822,18 @@ void plJoltWorldModule::StartSimulation(const plWorldModule::UpdateContext& cont
   UpdateForces();
   UpdateConstraints();
 
+  // Driver input goes into the vehicle controllers here, on the main thread, before the step starts.
+  {
+    PL_PROFILE_SCOPE("JoltVehiclesPreStep");
+
+    if (auto* pManager = GetWorld()->GetComponentManager<plJoltWheeledVehicleComponentManager>())
+      pManager->UpdateVehiclesPreStep();
+    if (auto* pManager = GetWorld()->GetComponentManager<plJoltMotorcycleComponentManager>())
+      pManager->UpdateVehiclesPreStep();
+    if (auto* pManager = GetWorld()->GetComponentManager<plJoltTrackedVehicleComponentManager>())
+      pManager->UpdateVehiclesPreStep();
+  }
+
   m_SimulateJob = Plasma::JobSystem::DispatchTracked(
     [this]()
     { Simulate(); },
@@ -875,6 +890,18 @@ void plJoltWorldModule::FetchResults(const plWorldModule::UpdateContext& context
   if (plJoltDynamicActorComponentManager* pDynamicActorManager = GetWorld()->GetComponentManager<plJoltDynamicActorComponentManager>())
   {
     pDynamicActorManager->UpdateDynamicActors();
+  }
+
+  // After the chassis transforms are written back: wheel poses, telemetry and vehicle events, all on the main thread.
+  {
+    PL_PROFILE_SCOPE("JoltVehiclesPostStep");
+
+    if (auto* pManager = GetWorld()->GetComponentManager<plJoltWheeledVehicleComponentManager>())
+      pManager->UpdateVehiclesPostStep(m_SimulatedTimeStep);
+    if (auto* pManager = GetWorld()->GetComponentManager<plJoltMotorcycleComponentManager>())
+      pManager->UpdateVehiclesPostStep(m_SimulatedTimeStep);
+    if (auto* pManager = GetWorld()->GetComponentManager<plJoltTrackedVehicleComponentManager>())
+      pManager->UpdateVehiclesPostStep(m_SimulatedTimeStep);
   }
 
   for (auto pCharacter : m_ActiveCharacters)

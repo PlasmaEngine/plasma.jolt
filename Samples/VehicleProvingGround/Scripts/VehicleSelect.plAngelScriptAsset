@@ -1,0 +1,89 @@
+HeaderV2
+{
+o
+{
+	Uuid %id{u4{6455550894222796942,6510759222655324688}}
+	s %t{"plExposedParameters"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Parameters{}
+	}
+}
+o
+{
+	Uuid %id{u4{11265098197829752217,6373288217310891530}}
+	s %t{"plAssetDocumentInfo"}
+	u3 %v{2}
+	s %n{"Header"}
+	p
+	{
+		s %AssetType{"AngelScript"}
+		VarArray %Dependencies
+		{
+			s{"Scripts/VehicleSelect.as"}
+		}
+		Uuid %DocumentID{u4{11265098197829752217,6373288217310891530}}
+		u4 %Hash{4709123959583511995}
+		VarArray %MetaInfo
+		{
+			Uuid{u4{6455550894222796942,6510759222655324688}}
+		}
+		VarArray %Outputs{}
+		VarArray %PackageDeps
+		{
+			s{"{ 286581aa-99dc-57db-b743-3537663f0b87 }"}
+			s{"{ 362f1543-1933-5840-9189-448f8b9203c0 }"}
+			s{"{ 3d3abc9a-694f-5c0c-8074-56c2e4295510 }"}
+			s{"{ 9e1c2e99-84a0-5216-b86a-ce08e5d22fae }"}
+			s{"{ f227a083-6193-5477-97e7-6d74150e57b3 }"}
+			s{"{ f79c1bc9-8f4d-5404-bd81-4382f78ece71 }"}
+		}
+		VarArray %References
+		{
+			s{"{ 286581aa-99dc-57db-b743-3537663f0b87 }"}
+			s{"{ 362f1543-1933-5840-9189-448f8b9203c0 }"}
+			s{"{ 3d3abc9a-694f-5c0c-8074-56c2e4295510 }"}
+			s{"{ 9e1c2e99-84a0-5216-b86a-ce08e5d22fae }"}
+			s{"{ f227a083-6193-5477-97e7-6d74150e57b3 }"}
+			s{"{ f79c1bc9-8f4d-5404-bd81-4382f78ece71 }"}
+			s{"Scripts/VehicleSelect.as"}
+		}
+	}
+}
+}
+Objects
+{
+o
+{
+	Uuid %id{u4{10488950219340506275,5985464312907768427}}
+	s %t{"plAngelScriptAssetProperties"}
+	u3 %v{1}
+	p
+	{
+		s %ClassName{"VehicleSelect"}
+		s %Code{""}
+		VarArray %Dependencies{}
+		VarArray %Parameters{}
+		s %Source{"plAngelScriptCodeMode::FromFile"}
+		s %SourceFile{"Scripts/VehicleSelect.as"}
+	}
+}
+o
+{
+	Uuid %id{u4{18096612296587978288,6449934965513159559}}
+	s %t{"plDocumentRoot"}
+	u3 %v{1}
+	s %n{"ObjectTree"}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{10488950219340506275,5985464312907768427}}
+		}
+	}
+}
+}
+Types
+{
+}

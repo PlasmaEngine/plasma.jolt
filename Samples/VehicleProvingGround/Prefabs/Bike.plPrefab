@@ -1,0 +1,797 @@
+HeaderV2
+{
+o
+{
+	Uuid %id{u4{17151296400751036335,6354818812363997105}}
+	s %t{"plExposedParameters"}
+	u3 %v{4}
+	p
+	{
+		VarArray %Parameters{}
+		Uuid %SubAssetGuid{u4{0,0}}
+	}
+}
+o
+{
+	Uuid %id{u4{8200649165181780413,6054121364122246089}}
+	s %t{"plAssetDocumentInfo"}
+	u3 %v{2}
+	s %n{"Header"}
+	p
+	{
+		s %AssetType{"Prefab"}
+		VarArray %Dependencies{}
+		Uuid %DocumentID{u4{8200649165181780413,6054121364122246089}}
+		u4 %Hash{6539102407186918907}
+		VarArray %MetaInfo
+		{
+			Uuid{u4{17151296400751036335,6354818812363997105}}
+		}
+		VarArray %Outputs{}
+		VarArray %PackageDeps
+		{
+			s{"{ 1dd7dbfb-f712-0acc-d78b-cd7f36eddea1 }"}
+			s{"{ 38013308-44b9-5d88-ab02-5c6b12d1cba5 }"}
+			s{"{ aa1c5601-bc43-fbf8-4e07-6a3df3af51e7 }"}
+			s{"{ abf38e0f-af01-4f2d-a167-d95defc809b7 }"}
+			s{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
+		}
+		VarArray %References
+		{
+			s{"{ 1dd7dbfb-f712-0acc-d78b-cd7f36eddea1 }"}
+			s{"{ 38013308-44b9-5d88-ab02-5c6b12d1cba5 }"}
+			s{"{ aa1c5601-bc43-fbf8-4e07-6a3df3af51e7 }"}
+			s{"{ abf38e0f-af01-4f2d-a167-d95defc809b7 }"}
+			s{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
+		}
+	}
+}
+}
+Objects
+{
+o
+{
+	Uuid %id{u4{16453992918742198927,5924595193874228687}}
+	s %t{"plMeshComponent"}
+	u3 %v{3}
+	p
+	{
+		b %Active{1}
+		Color %Color{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		VarArray %Materials
+		{
+			s{"{ aa1c5601-bc43-fbf8-4e07-6a3df3af51e7 }"}
+		}
+		s %Mesh{"{ abf38e0f-af01-4f2d-a167-d95defc809b7 }"}
+		s %ShadowCastMode{"plShadowCastMode::Normal"}
+	}
+}
+o
+{
+	Uuid %id{u4{15285076452970857106,5972483600584831514}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{16453992918742198927,5924595193874228687}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x3333B33F,0x0AD7A33E,0xCDCCCC3E}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Visual"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{7717209943774915222,6876241432561484728}}
+	s %t{"plJoltShapeBoxComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		Vec3 %HalfExtents{f{0x3333333F,0x0AD7233E,0xCDCC4C3E}}
+	}
+}
+o
+{
+	Uuid %id{u4{8860539783253155993,6679487471807996899}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children
+		{
+			Uuid{u4{15285076452970857106,5972483600584831514}}
+		}
+		VarArray %Components
+		{
+			Uuid{u4{7717209943774915222,6876241432561484728}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0xCDCC4C3D}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Body"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{13438865263196408194,6247980049542758296}}
+	s %t{"plMeshComponent"}
+	u3 %v{3}
+	p
+	{
+		b %Active{1}
+		Color %Color{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		VarArray %Materials
+		{
+			s{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
+		}
+		s %Mesh{"{ abf38e0f-af01-4f2d-a167-d95defc809b7 }"}
+		s %ShadowCastMode{"plShadowCastMode::Normal"}
+	}
+}
+o
+{
+	Uuid %id{u4{10015370080797106870,6158471891079551994}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{13438865263196408194,6247980049542758296}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x295C0F3F,0xEC51B83E,0x8FC2753E}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Visual"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{14686056008911833478,6008711252616288914}}
+	s %t{"plJoltShapeBoxComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		Vec3 %HalfExtents{f{0x295C8F3E,0xEC51383E,0x8FC2F53D}}
+	}
+}
+o
+{
+	Uuid %id{u4{5862042520540449970,6490583785909343263}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children
+		{
+			Uuid{u4{10015370080797106870,6158471891079551994}}
+		}
+		VarArray %Components
+		{
+			Uuid{u4{14686056008911833478,6008711252616288914}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0xCDCC4C3E,0,0x3333B33E}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Cabin"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{5637212767540301454,5771496541737497642}}
+	s %t{"plMeshComponent"}
+	u3 %v{3}
+	p
+	{
+		b %Active{1}
+		Color %Color{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		VarArray %Materials
+		{
+			s{"{ 1dd7dbfb-f712-0acc-d78b-cd7f36eddea1 }"}
+		}
+		s %Mesh{"{ abf38e0f-af01-4f2d-a167-d95defc809b7 }"}
+		s %ShadowCastMode{"plShadowCastMode::Normal"}
+	}
+}
+o
+{
+	Uuid %id{u4{2233215187472118699,6259063840873563869}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{5637212767540301454,5771496541737497642}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0xEC51B83E,0xCDCCCC3E,0x5C8F423F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Visual"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{10526833217686698649,6877738517605439075}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children
+		{
+			Uuid{u4{2233215187472118699,6259063840873563869}}
+		}
+		VarArray %Components{}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0x9A9919BE,0,0x0000403F}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Rider"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{13330683635979611552,6399350422035099963}}
+	s %t{"plMeshComponent"}
+	u3 %v{3}
+	p
+	{
+		b %Active{1}
+		Color %Color{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		VarArray %Materials
+		{
+			s{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
+		}
+		s %Mesh{"{ abf38e0f-af01-4f2d-a167-d95defc809b7 }"}
+		s %ShadowCastMode{"plShadowCastMode::Normal"}
+	}
+}
+o
+{
+	Uuid %id{u4{18384422552466611085,5884777115904503373}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{13330683635979611552,6399350422035099963}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0AD7A33D,0x3333333F,0x8FC2753D}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Visual"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{18068644080995897498,6433916503729543353}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children
+		{
+			Uuid{u4{18384422552466611085,5884777115904503373}}
+		}
+		VarArray %Components{}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0xCDCC0C3F,0,0x9A99193F}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Handlebar"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{3268294981897846666,6296575689471898713}}
+	s %t{"plJoltVehicleWheelComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		f %Radius{0x52B89E3E}
+		f %Width{0x8FC2F53D}
+		f %SuspensionMinLength{0x9A99993E}
+		f %SuspensionMaxLength{0x0000003F}
+		f %SuspensionFrequency{0xCDCCCC3F}
+		f %SuspensionDamping{0x0000003F}
+		Angle %MaxSteerAngle{f{0x920A063F}}
+		b %Driven{0}
+		f %BrakeTorque{0x0000FA43}
+		f %HandbrakeTorque{0}
+		f %LateralGrip{0x0000803F}
+	}
+}
+o
+{
+	Uuid %id{u4{3019139506067333557,6628713759360366831}}
+	s %t{"plMeshComponent"}
+	u3 %v{3}
+	p
+	{
+		b %Active{1}
+		Color %Color{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		VarArray %Materials
+		{
+			s{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
+		}
+		s %Mesh{"{ 38013308-44b9-5d88-ab02-5c6b12d1cba5 }"}
+		s %ShadowCastMode{"plShadowCastMode::Normal"}
+	}
+}
+o
+{
+	Uuid %id{u4{12901510578853776555,6254874184980934425}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{3019139506067333557,6628713759360366831}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Tyre"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{16775616050490589346,6246138063798303441}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children
+		{
+			Uuid{u4{12901510578853776555,6254874184980934425}}
+		}
+		VarArray %Components
+		{
+			Uuid{u4{3268294981897846666,6296575689471898713}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0x0000403F,0,0x9A9999BE}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"WheelFront"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{734652463523125151,6353435693571465979}}
+	s %t{"plJoltVehicleWheelComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		f %Radius{0x52B89E3E}
+		f %Width{0x8FC2F53D}
+		f %SuspensionMinLength{0x9A99993E}
+		f %SuspensionMaxLength{0x0000003F}
+		f %SuspensionFrequency{0xCDCCCC3F}
+		f %SuspensionDamping{0x0000003F}
+		Angle %MaxSteerAngle{f{0}}
+		b %Driven{1}
+		f %BrakeTorque{0x0000FA43}
+		f %HandbrakeTorque{0x00007A43}
+		f %LateralGrip{0x0000803F}
+	}
+}
+o
+{
+	Uuid %id{u4{2821444356697067424,5959039973519644029}}
+	s %t{"plMeshComponent"}
+	u3 %v{3}
+	p
+	{
+		b %Active{1}
+		Color %Color{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		VarArray %Materials
+		{
+			s{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
+		}
+		s %Mesh{"{ 38013308-44b9-5d88-ab02-5c6b12d1cba5 }"}
+		s %ShadowCastMode{"plShadowCastMode::Normal"}
+	}
+}
+o
+{
+	Uuid %id{u4{10095946409328096440,6672719762687440949}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{2821444356697067424,5959039973519644029}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Tyre"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{1902701373309098894,6050486135567222430}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children
+		{
+			Uuid{u4{10095946409328096440,6672719762687440949}}
+		}
+		VarArray %Components
+		{
+			Uuid{u4{734652463523125151,6353435693571465979}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0x000040BF,0,0x9A9999BE}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"WheelRear"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{10227040860692575385,6852045818104678878}}
+	s %t{"plJoltDynamicActorComponent"}
+	u3 %v{7}
+	p
+	{
+		b %Active{1}
+		u1 %WeightCategory{1}
+		f %Mass{0x00007043}
+		f %LinearDamping{0xCDCC4C3D}
+		f %AngularDamping{0xCDCC4C3D}
+		b %CustomCenterOfMass{1}
+		Vec3 %CenterOfMass{f{0,0,0xCDCC4CBE}}
+		b %ContinuousCollisionDetection{1}
+	}
+}
+o
+{
+	Uuid %id{u4{1866295515276310149,6533650048280856935}}
+	s %t{"plJoltMotorcycleComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		f %MaxTorque{0x00001643}
+		f %MaxRPM{0x00401C46}
+		f %ShiftUpRPM{0x0060EA45}
+		f %ShiftDownRPM{0x00C05A45}
+		f %DifferentialRatio{0x66669A40}
+		f %AntiRollStiffness{0}
+		VarArray %GearRatios
+		{
+			f{0xAE471140}
+			f{0xD7A3D03F}
+			f{0x6666A63F}
+			f{0x1F858B3F}
+			f{0x8FC2753F}
+			f{0xAE47613F}
+		}
+		VarArray %ReverseGearRatios
+		{
+			f{0x00008040}
+		}
+		f %ClutchStrength{0x00000040}
+	}
+}
+o
+{
+	Uuid %id{u4{8115688157903329668,6197353333577468919}}
+	s %t{"plJoltVehiclePlayerInputComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+	}
+}
+o
+{
+	Uuid %id{u4{2538306788700527008,6765892504589157401}}
+	s %t{"plInputComponent"}
+	u3 %v{4}
+	p
+	{
+		b %Active{1}
+		s %InputSet{"Default"}
+	}
+}
+o
+{
+	Uuid %id{u4{8146241098993861529,6736120088209563869}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{8115688157903329668,6197353333577468919}}
+			Uuid{u4{2538306788700527008,6765892504589157401}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Driver"}
+		VarArray %Tags{}
+	}
+}
+o
+{
+	Uuid %id{u4{14581391809295063441,6775756901579094703}}
+	s %t{"plCameraFovKickModifier"}
+	u3 %v{1}
+	p
+	{
+		f %SpeedThreshold{0x00007041}
+		f %FullSpeed{0x00002042}
+		f %MaxKick{0x00004041}
+	}
+}
+o
+{
+	Uuid %id{u4{8215074702150287746,6024271537674607853}}
+	s %t{"plCameraDampingModifier"}
+	u3 %v{1}
+	p
+	{
+	}
+}
+o
+{
+	Uuid %id{u4{4284620651254171283,6566805989373847911}}
+	s %t{"plCameraComponent"}
+	u3 %v{16}
+	p
+	{
+		b %Active{1}
+		s %UsageHint{"plCameraUsageHint::MainView"}
+		f %FOV{0x00008C42}
+		f %NearPlane{0xCDCCCC3D}
+		f %FarPlane{0x00007A44}
+	}
+}
+o
+{
+	Uuid %id{u4{5473806523821536696,6514905524300502825}}
+	s %t{"plCameraDirectorComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Modifiers
+		{
+			Uuid{u4{8215074702150287746,6024271537674607853}}
+			Uuid{u4{14581391809295063441,6775756901579094703}}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{304425848431243446,6121199534864907872}}
+	s %t{"plThirdPersonViewComponent"}
+	u3 %v{2}
+	p
+	{
+		b %Active{1}
+		s %TargetObject{".."}
+		Vec3 %TargetOffsetLow{f{0,0,0x6666A63F}}
+		Vec3 %TargetOffsetHigh{f{0,0,0x9A99D93F}}
+		f %MinDistance{0x00000040}
+		f %MaxDistance{0x00009040}
+		f %CeilingHeight{0x00004041}
+		f %FloorHeight{0x000000C0}
+		b %HitDynamicShapes{0}
+		s %YawMode{"plCameraYawMode::FollowTarget"}
+		Time %PositionLag{d{0xB81E85EB51B8BE3F}}
+		b %AutoRecenter{1}
+		Time %RecenterDelay{d{0x000000000000F03F}}
+		f %LookAhead{0x00000040}
+	}
+}
+o
+{
+	Uuid %id{u4{9723669178693071285,6113707114987235291}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{4284620651254171283,6566805989373847911}}
+			Uuid{u4{5473806523821536696,6514905524300502825}}
+			Uuid{u4{304425848431243446,6121199534864907872}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0x000090C0,0,0x9A991940}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"ChaseCamera"}
+		VarArray %Tags{}
+	}
+}
+o
+{
+	Uuid %id{u4{11906680014690953150,6611915008393748376}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children
+		{
+			Uuid{u4{8860539783253155993,6679487471807996899}}
+			Uuid{u4{5862042520540449970,6490583785909343263}}
+			Uuid{u4{10526833217686698649,6877738517605439075}}
+			Uuid{u4{18068644080995897498,6433916503729543353}}
+			Uuid{u4{16775616050490589346,6246138063798303441}}
+			Uuid{u4{1902701373309098894,6050486135567222430}}
+			Uuid{u4{8146241098993861529,6736120088209563869}}
+			Uuid{u4{9723669178693071285,6113707114987235291}}
+		}
+		VarArray %Components
+		{
+			Uuid{u4{10227040860692575385,6852045818104678878}}
+			Uuid{u4{1866295515276310149,6533650048280856935}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Bike"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{14375449231138930860,6752116356335987755}}
+	s %t{"plPrefabDocumentSettings"}
+	u3 %v{1}
+	p
+	{
+		VarArray %ExposedProperties{}
+	}
+}
+o
+{
+	Uuid %id{u4{18096612296587978288,6449934965513159559}}
+	s %t{"plSceneDocumentRoot"}
+	u3 %v{2}
+	s %n{"ObjectTree"}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{11906680014690953150,6611915008393748376}}
+		}
+		Uuid %Settings{u4{14375449231138930860,6752116356335987755}}
+	}
+}
+}
+Types
+{
+}
