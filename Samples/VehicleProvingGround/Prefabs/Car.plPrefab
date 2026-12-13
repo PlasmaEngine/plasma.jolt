@@ -22,7 +22,7 @@ o
 		s %AssetType{"Prefab"}
 		VarArray %Dependencies{}
 		Uuid %DocumentID{u4{1176892940116980864,6632792140260490394}}
-		u4 %Hash{15165622296316864031}
+		u4 %Hash{568222147738912547}
 		VarArray %MetaInfo
 		{
 			Uuid{u4{1808684470429707697,6323579298352280484}}
@@ -641,6 +641,30 @@ o
 }
 o
 {
+	Uuid %id{u4{9197275122008030856,6842023019775069930}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{15115547619601318037,6688069825953519732}}
+			Uuid{u4{4490667425531385019,6330148686184933107}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Driver"}
+		VarArray %Tags{}
+	}
+}
+o
+{
 	Uuid %id{u4{3801594217202857354,6891680547158749023}}
 	s %t{"plCameraFovKickModifier"}
 	u3 %v{1}
@@ -739,33 +763,6 @@ o
 }
 o
 {
-	Uuid %id{u4{9197275122008030856,6842023019775069930}}
-	s %t{"plGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children
-		{
-			Uuid{u4{10102089528649980601,6830021726745656883}}
-		}
-		VarArray %Components
-		{
-			Uuid{u4{15115547619601318037,6688069825953519732}}
-			Uuid{u4{4490667425531385019,6330148686184933107}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0,0,0}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"plObjectMode::Automatic"}
-		s %Name{"Driver"}
-		VarArray %Tags{}
-	}
-}
-o
-{
 	Uuid %id{u4{6589403694298187414,6208696914426817085}}
 	s %t{"plGameObject"}
 	u3 %v{1}
@@ -781,13 +778,14 @@ o
 			Uuid{u4{10560366142645533338,6586357888925204277}}
 			Uuid{u4{2607865706472171403,6650459710689007153}}
 			Uuid{u4{9197275122008030856,6842023019775069930}}
+			Uuid{u4{10102089528649980601,6830021726745656883}}
 		}
 		VarArray %Components
 		{
 			Uuid{u4{12097427486560849541,6846797394222925778}}
 			Uuid{u4{13472236575602537376,6321989804835573002}}
 		}
-		s %GlobalKey{"Car"}
+		s %GlobalKey{""}
 		Vec3 %LocalPosition{f{0,0,0}}
 		Quat %LocalRotation{f{0,0,0,0x0000803F}}
 		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}

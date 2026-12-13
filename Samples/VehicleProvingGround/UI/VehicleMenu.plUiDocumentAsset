@@ -1,0 +1,428 @@
+HeaderV2
+{
+o
+{
+	Uuid %id{u4{13176087784574626486,6227266691008130679}}
+	s %t{"plAssetDocumentInfo"}
+	u3 %v{2}
+	s %n{"Header"}
+	p
+	{
+		s %AssetType{"UI Document"}
+		VarArray %Dependencies{}
+		Uuid %DocumentID{u4{13176087784574626486,6227266691008130679}}
+		u4 %Hash{10954392598769928611}
+		VarArray %MetaInfo{}
+		VarArray %Outputs{}
+		VarArray %PackageDeps{}
+		VarArray %References{}
+	}
+}
+}
+Objects
+{
+o
+{
+	Uuid %id{u4{7683253678653909933,6462296233362373310}}
+	s %t{"plUiText"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children{}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0,0}}
+		Vec4 %Offsets{f{0x0000C041,0x00006041,0x00008843,0x00003042}}
+		s %Text{"Choose a vehicle"}
+		u3 %FontSize{26}
+		ColorGamma %TextColor{u1{255,255,255,255}}
+		s %HAlign{"plUiTextHAlign::Left"}
+		s %VAlign{"plUiTextVAlign::Center"}
+	}
+}
+o
+{
+	Uuid %id{u4{3060666796898597805,5909967338259550468}}
+	s %t{"plUiText"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children{}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0x0000803F,0x0000803F}}
+		Vec4 %Offsets{f{0,0,0,0}}
+		s %Text{"1   Car"}
+		u3 %FontSize{22}
+		ColorGamma %TextColor{u1{244,244,245,255}}
+		s %HAlign{"plUiTextHAlign::Center"}
+		s %VAlign{"plUiTextVAlign::Center"}
+	}
+}
+o
+{
+	Uuid %id{u4{16939273325822070705,6760005662207215831}}
+	s %t{"plUiButton"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{3060666796898597805,5909967338259550468}}
+		}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0,0}}
+		Vec4 %Offsets{f{0x0000A041,0x00008842,0x00008C43,0x00003042}}
+		ColorGamma %Color{u1{39,39,42,255}}
+		ColorGamma %HoverColor{u1{20,184,166,255}}
+		ColorGamma %PressedColor{u1{13,148,136,255}}
+		Vec4 %CornerRadius{f{0x0000C040,0x0000C040,0x0000C040,0x0000C040}}
+		s %ClickEvent{"Car"}
+		s %Name{"Car"}
+		b %DefaultFocus{1}
+	}
+}
+o
+{
+	Uuid %id{u4{7016674432861386634,6340686500607264628}}
+	s %t{"plUiText"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children{}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0x0000803F,0x0000803F}}
+		Vec4 %Offsets{f{0,0,0,0}}
+		s %Text{"2   Motorcycle"}
+		u3 %FontSize{22}
+		ColorGamma %TextColor{u1{244,244,245,255}}
+		s %HAlign{"plUiTextHAlign::Center"}
+		s %VAlign{"plUiTextVAlign::Center"}
+	}
+}
+o
+{
+	Uuid %id{u4{3321901648974596258,6841802084409727431}}
+	s %t{"plUiButton"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{7016674432861386634,6340686500607264628}}
+		}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0,0}}
+		Vec4 %Offsets{f{0x0000A041,0x0000F042,0x00008C43,0x00003042}}
+		ColorGamma %Color{u1{39,39,42,255}}
+		ColorGamma %HoverColor{u1{20,184,166,255}}
+		ColorGamma %PressedColor{u1{13,148,136,255}}
+		Vec4 %CornerRadius{f{0x0000C040,0x0000C040,0x0000C040,0x0000C040}}
+		s %ClickEvent{"Bike"}
+		s %Name{"Bike"}
+		b %DefaultFocus{0}
+	}
+}
+o
+{
+	Uuid %id{u4{16550137252364421559,6261876781304572656}}
+	s %t{"plUiText"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children{}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0x0000803F,0x0000803F}}
+		Vec4 %Offsets{f{0,0,0,0}}
+		s %Text{"3   Tank"}
+		u3 %FontSize{22}
+		ColorGamma %TextColor{u1{244,244,245,255}}
+		s %HAlign{"plUiTextHAlign::Center"}
+		s %VAlign{"plUiTextVAlign::Center"}
+	}
+}
+o
+{
+	Uuid %id{u4{17561849111180700585,6878154586967957832}}
+	s %t{"plUiButton"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{16550137252364421559,6261876781304572656}}
+		}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0,0}}
+		Vec4 %Offsets{f{0x0000A041,0x00002C43,0x00008C43,0x00003042}}
+		ColorGamma %Color{u1{39,39,42,255}}
+		ColorGamma %HoverColor{u1{20,184,166,255}}
+		ColorGamma %PressedColor{u1{13,148,136,255}}
+		Vec4 %CornerRadius{f{0x0000C040,0x0000C040,0x0000C040,0x0000C040}}
+		s %ClickEvent{"Tank"}
+		s %Name{"Tank"}
+		b %DefaultFocus{0}
+	}
+}
+o
+{
+	Uuid %id{u4{16432400855407625353,5971191074532703226}}
+	s %t{"plUiText"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children{}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0x0000803F,0x0000803F}}
+		Vec4 %Offsets{f{0,0,0,0}}
+		s %Text{"4   Jeep"}
+		u3 %FontSize{22}
+		ColorGamma %TextColor{u1{244,244,245,255}}
+		s %HAlign{"plUiTextHAlign::Center"}
+		s %VAlign{"plUiTextVAlign::Center"}
+	}
+}
+o
+{
+	Uuid %id{u4{10908781793275847558,6507156367956558617}}
+	s %t{"plUiButton"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{16432400855407625353,5971191074532703226}}
+		}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0,0}}
+		Vec4 %Offsets{f{0x0000A041,0x00006043,0x00008C43,0x00003042}}
+		ColorGamma %Color{u1{39,39,42,255}}
+		ColorGamma %HoverColor{u1{20,184,166,255}}
+		ColorGamma %PressedColor{u1{13,148,136,255}}
+		Vec4 %CornerRadius{f{0x0000C040,0x0000C040,0x0000C040,0x0000C040}}
+		s %ClickEvent{"Jeep"}
+		s %Name{"Jeep"}
+		b %DefaultFocus{0}
+	}
+}
+o
+{
+	Uuid %id{u4{1866356220286950570,5906030670770740988}}
+	s %t{"plUiText"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children{}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0x0000803F,0x0000803F}}
+		Vec4 %Offsets{f{0,0,0,0}}
+		s %Text{"5   Drift car"}
+		u3 %FontSize{22}
+		ColorGamma %TextColor{u1{244,244,245,255}}
+		s %HAlign{"plUiTextHAlign::Center"}
+		s %VAlign{"plUiTextVAlign::Center"}
+	}
+}
+o
+{
+	Uuid %id{u4{9382480344254665630,6661988678037776311}}
+	s %t{"plUiButton"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{1866356220286950570,5906030670770740988}}
+		}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0,0}}
+		Vec4 %Offsets{f{0x0000A041,0x00008A43,0x00008C43,0x00003042}}
+		ColorGamma %Color{u1{39,39,42,255}}
+		ColorGamma %HoverColor{u1{20,184,166,255}}
+		ColorGamma %PressedColor{u1{13,148,136,255}}
+		Vec4 %CornerRadius{f{0x0000C040,0x0000C040,0x0000C040,0x0000C040}}
+		s %ClickEvent{"DriftCar"}
+		s %Name{"DriftCar"}
+		b %DefaultFocus{0}
+	}
+}
+o
+{
+	Uuid %id{u4{16708262158350462631,6081547667865477727}}
+	s %t{"plUiText"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children{}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0x0000803F,0x0000803F}}
+		Vec4 %Offsets{f{0,0,0,0}}
+		s %Text{"6   Truck"}
+		u3 %FontSize{22}
+		ColorGamma %TextColor{u1{244,244,245,255}}
+		s %HAlign{"plUiTextHAlign::Center"}
+		s %VAlign{"plUiTextVAlign::Center"}
+	}
+}
+o
+{
+	Uuid %id{u4{5242163552668807596,6686305895484825401}}
+	s %t{"plUiButton"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{16708262158350462631,6081547667865477727}}
+		}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0,0}}
+		Vec4 %Offsets{f{0x0000A041,0x0000A443,0x00008C43,0x00003042}}
+		ColorGamma %Color{u1{39,39,42,255}}
+		ColorGamma %HoverColor{u1{20,184,166,255}}
+		ColorGamma %PressedColor{u1{13,148,136,255}}
+		Vec4 %CornerRadius{f{0x0000C040,0x0000C040,0x0000C040,0x0000C040}}
+		s %ClickEvent{"Truck"}
+		s %Name{"Truck"}
+		b %DefaultFocus{0}
+	}
+}
+o
+{
+	Uuid %id{u4{7877614199489547170,6567734699234949345}}
+	s %t{"plUiText"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children{}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0x0000803F,0x0000803F}}
+		Vec4 %Offsets{f{0,0,0,0}}
+		s %Text{"Back to the start pad"}
+		u3 %FontSize{22}
+		ColorGamma %TextColor{u1{244,244,245,255}}
+		s %HAlign{"plUiTextHAlign::Center"}
+		s %VAlign{"plUiTextVAlign::Center"}
+	}
+}
+o
+{
+	Uuid %id{u4{8772778041430527905,6476736895617414289}}
+	s %t{"plUiButton"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{7877614199489547170,6567734699234949345}}
+		}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0,0}}
+		Vec4 %Offsets{f{0x0000A041,0x0000C443,0x00008C43,0x00003042}}
+		ColorGamma %Color{u1{39,39,42,255}}
+		ColorGamma %HoverColor{u1{20,184,166,255}}
+		ColorGamma %PressedColor{u1{13,148,136,255}}
+		Vec4 %CornerRadius{f{0x0000C040,0x0000C040,0x0000C040,0x0000C040}}
+		s %ClickEvent{"Reset"}
+		s %Name{"Reset"}
+		b %DefaultFocus{0}
+	}
+}
+o
+{
+	Uuid %id{u4{2851670275330703033,6594388844965726282}}
+	s %t{"plUiText"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children{}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0x0000803F,0x0000803F}}
+		Vec4 %Offsets{f{0,0,0,0}}
+		s %Text{"Close (Tab)"}
+		u3 %FontSize{22}
+		ColorGamma %TextColor{u1{244,244,245,255}}
+		s %HAlign{"plUiTextHAlign::Center"}
+		s %VAlign{"plUiTextVAlign::Center"}
+	}
+}
+o
+{
+	Uuid %id{u4{10674285004016501168,6714394166668698614}}
+	s %t{"plUiButton"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{2851670275330703033,6594388844965726282}}
+		}
+		Vec2 %AnchorMin{f{0,0}}
+		Vec2 %AnchorMax{f{0,0}}
+		Vec4 %Offsets{f{0x0000A041,0x0000DE43,0x00008C43,0x00003042}}
+		ColorGamma %Color{u1{39,39,42,255}}
+		ColorGamma %HoverColor{u1{20,184,166,255}}
+		ColorGamma %PressedColor{u1{13,148,136,255}}
+		Vec4 %CornerRadius{f{0x0000C040,0x0000C040,0x0000C040,0x0000C040}}
+		s %ClickEvent{"Close"}
+		s %Name{"Close"}
+		b %DefaultFocus{0}
+	}
+}
+o
+{
+	Uuid %id{u4{18239968336270885026,6144394544895647005}}
+	s %t{"plUiPanel"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{7683253678653909933,6462296233362373310}}
+			Uuid{u4{16939273325822070705,6760005662207215831}}
+			Uuid{u4{3321901648974596258,6841802084409727431}}
+			Uuid{u4{17561849111180700585,6878154586967957832}}
+			Uuid{u4{10908781793275847558,6507156367956558617}}
+			Uuid{u4{9382480344254665630,6661988678037776311}}
+			Uuid{u4{5242163552668807596,6686305895484825401}}
+			Uuid{u4{8772778041430527905,6476736895617414289}}
+			Uuid{u4{10674285004016501168,6714394166668698614}}
+		}
+		Vec2 %AnchorMin{f{0,0x0000003F}}
+		Vec2 %AnchorMax{f{0,0x0000003F}}
+		Vec4 %Offsets{f{0x00000042,0x00007CC3,0x0000A043,0x0000FC43}}
+		ColorGamma %Color{u1{24,24,27,235}}
+		ColorGamma %BorderColor{u1{63,63,70,255}}
+		f %BorderWidth{0x0000803F}
+		Vec4 %CornerRadius{f{0x00002041,0x00002041,0x00002041,0x00002041}}
+	}
+}
+o
+{
+	Uuid %id{u4{3407465459326208435,6154444197451511436}}
+	s %t{"plUiDocumentAssetProperties"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{18239968336270885026,6144394544895647005}}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{18096612296587978288,6449934965513159559}}
+	s %t{"plDocumentRoot"}
+	u3 %v{1}
+	s %n{"ObjectTree"}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{3407465459326208435,6154444197451511436}}
+		}
+	}
+}
+}
+Types
+{
+}

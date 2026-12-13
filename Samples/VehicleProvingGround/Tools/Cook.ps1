@@ -1,16 +1,18 @@
 # Installs local package builds into the sample's Plugins folder and transforms every asset of the sample headlessly.
 #
-#   powershell -File Samples\VehicleProvingGround\Tools\Cook.ps1 -Sdk <engine checkout> -Cameras <plasma.cameras checkout> -AngelScript <plasma.angelscript checkout>
+#   powershell -File Samples\VehicleProvingGround\Tools\Cook.ps1 -Sdk <engine checkout> -Cameras <plasma.cameras checkout> -AngelScript <plasma.angelscript checkout> -GameUi <plasma.gameui checkout>
 #
 # Build the packages first (plasma.jolt: JoltPlugin, EditorPluginJolt, EnginePluginJolt; plasma.cameras: CamerasPlugin,
-# EditorPluginCameras; plasma.angelscript: AngelScriptPlugin, EditorPluginAngelScript, EnginePluginAngelScript) against
-# the same engine build, and close any editor that has the sample open: the transform shares its asset cache.
+# EditorPluginCameras; plasma.angelscript: AngelScriptPlugin, EditorPluginAngelScript, EnginePluginAngelScript;
+# plasma.gameui: EditorPluginGameUi, EnginePluginGameUi, whose runtime plGameUiPlugin is part of the engine) against the
+# same engine build, and close any editor that has the sample open: the transform shares its asset cache.
 # The transform runs without a window. Only the processes started here are ended.
 
 param(
   [Parameter(Mandatory = $true)] [string] $Sdk,
   [Parameter(Mandatory = $true)] [string] $Cameras,
   [Parameter(Mandatory = $true)] [string] $AngelScript,
+  [Parameter(Mandatory = $true)] [string] $GameUi,
   [string] $Configuration = 'Development',
   [string] $Log = '',
   [int] $TimeoutSeconds = 1800
@@ -44,6 +46,16 @@ function Install-Package([string] $package, [string] $id, [string] $bundle)
   New-Item -ItemType Directory -Force (Join-Path $target $bin) | Out-Null
 
   Get-ChildItem (Join-Path $package $bin) -File | Where-Object { $_.Name -like 'pl*' -and $_.Extension -in '.dll', '.pdb' } | Copy-Item -Destination (Join-Path $target $bin)
+
+  # Third-party files the package ships next to its plugins, such as FreeType for the Game UI.
+  $dependencies = [regex]::Match($manifest, 'string %PackageDependencies\{([^}]*)\}').Groups[1].Value
+  foreach ($file in [regex]::Matches($dependencies, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+  {
+    $source = Join-Path (Join-Path $package $bin) $file
+    if (-not (Test-Path $source)) { throw "$id lists $file, which is not in $package\$bin" }
+    Copy-Item $source (Join-Path $target $bin)
+  }
+
   Copy-Item (Join-Path $package $bundle) $target
   $stamped = $manifest -replace '(string %AbiTag\{)"win64-[^"]*"', ('$1"' + $abiTag + '"')
   [IO.File]::WriteAllText((Join-Path $target 'Package.plPackage'), $stamped, (New-Object Text.UTF8Encoding($false)))
@@ -59,6 +71,7 @@ function Install-Package([string] $package, [string] $id, [string] $bundle)
 Install-Package $jolt 'plasma.jolt' 'Jolt.plPluginBundle'
 Install-Package $Cameras 'plasma.cameras' 'Cameras.plPluginBundle'
 Install-Package $AngelScript 'plasma.angelscript' 'AngelScript.plPluginBundle'
+Install-Package $GameUi 'plasma.gameui' 'GameUi.plPluginBundle'
 
 $freeGb = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
 if ($freeGb -lt 8) { throw ("Only {0:N1} GB of memory is free; not starting a transform." -f $freeGb) }

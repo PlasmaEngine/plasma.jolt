@@ -11,7 +11,7 @@ o
 		s %AssetType{"Scene"}
 		VarArray %Dependencies{}
 		Uuid %DocumentID{u4{733158412497805703,5875009073055360389}}
-		u4 %Hash{995079360088185553}
+		u4 %Hash{8778616681362944243}
 		VarArray %MetaInfo
 		{
 			Uuid{u4{6688345257272722324,12348987172594779025}}
@@ -20,14 +20,10 @@ o
 		VarArray %PackageDeps
 		{
 			s{"{ 1dd7dbfb-f712-0acc-d78b-cd7f36eddea1 }"}
-			s{"{ 286581aa-99dc-57db-b743-3537663f0b87 }"}
 			s{"{ 3283e65f-79e2-ec9d-3f50-f14c56bac25f }"}
-			s{"{ 362f1543-1933-5840-9189-448f8b9203c0 }"}
-			s{"{ 3d3abc9a-694f-5c0c-8074-56c2e4295510 }"}
 			s{"{ 4988f5f5-3c2f-5753-a318-250dec451c32 }"}
 			s{"{ 6ae73fcf-e09c-1c3f-54a8-8a80498519fb }"}
 			s{"{ 6bd5e7e6-b7be-9801-e032-14226cba1e96 }"}
-			s{"{ 9e1c2e99-84a0-5216-b86a-ce08e5d22fae }"}
 			s{"{ 9fc82cb4-e800-cc3d-feed-61a7c88e2a20 }"}
 			s{"{ abf38e0f-af01-4f2d-a167-d95defc809b7 }"}
 			s{"{ abfbec14-eb32-5f89-872c-4e750e20f54e }"}
@@ -35,21 +31,16 @@ o
 			s{"{ d3ff8e0a-77dd-5872-9915-893920ab559c }"}
 			s{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
 			s{"{ d8a916b7-7fff-54c4-85d8-6e39ce26d26d }"}
-			s{"{ f227a083-6193-5477-97e7-6d74150e57b3 }"}
-			s{"{ f79c1bc9-8f4d-5404-bd81-4382f78ece71 }"}
+			s{"{ df296e77-b20f-566b-b62a-efb807dedab6 }"}
 			s{"{ 6c1be2e8-0926-447e-ae8c-b5216f6ea9f5 }"}
 		}
 		VarArray %References
 		{
 			s{"{ 1dd7dbfb-f712-0acc-d78b-cd7f36eddea1 }"}
-			s{"{ 286581aa-99dc-57db-b743-3537663f0b87 }"}
 			s{"{ 3283e65f-79e2-ec9d-3f50-f14c56bac25f }"}
-			s{"{ 362f1543-1933-5840-9189-448f8b9203c0 }"}
-			s{"{ 3d3abc9a-694f-5c0c-8074-56c2e4295510 }"}
 			s{"{ 4988f5f5-3c2f-5753-a318-250dec451c32 }"}
 			s{"{ 6ae73fcf-e09c-1c3f-54a8-8a80498519fb }"}
 			s{"{ 6bd5e7e6-b7be-9801-e032-14226cba1e96 }"}
-			s{"{ 9e1c2e99-84a0-5216-b86a-ce08e5d22fae }"}
 			s{"{ 9fc82cb4-e800-cc3d-feed-61a7c88e2a20 }"}
 			s{"{ abf38e0f-af01-4f2d-a167-d95defc809b7 }"}
 			s{"{ abfbec14-eb32-5f89-872c-4e750e20f54e }"}
@@ -57,8 +48,7 @@ o
 			s{"{ d3ff8e0a-77dd-5872-9915-893920ab559c }"}
 			s{"{ d615cd66-0904-00ca-81f9-768ff4fc24ee }"}
 			s{"{ d8a916b7-7fff-54c4-85d8-6e39ce26d26d }"}
-			s{"{ f227a083-6193-5477-97e7-6d74150e57b3 }"}
-			s{"{ f79c1bc9-8f4d-5404-bd81-4382f78ece71 }"}
+			s{"{ df296e77-b20f-566b-b62a-efb807dedab6 }"}
 			s{"{ 6c1be2e8-0926-447e-ae8c-b5216f6ea9f5 }"}
 		}
 	}
@@ -232,7 +222,7 @@ o
 		s %GlobalKey{""}
 		Vec3 %LocalPosition{f{0,0,0x0AD7A33B}}
 		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x00001041,0x00001042,0x0AD7233C}}
+		Vec3 %LocalScaling{f{0x00001041,0x0000C040,0x0AD7233C}}
 		f %LocalUniformScaling{0x0000803F}
 		s %Mode{"plObjectMode::Automatic"}
 		s %Name{"Visual"}
@@ -240,6 +230,43 @@ o
 		{
 			s{"CastShadow"}
 		}
+	}
+}
+o
+{
+	Uuid %id{u4{13698206280769506219,5947796609375469088}}
+	s %t{"plUiCanvasComponent"}
+	u3 %v{7}
+	p
+	{
+		b %Active{1}
+		s %UiDocument{"{ df296e77-b20f-566b-b62a-efb807dedab6 }"}
+		s %ScaleMode{"plUiCanvasScaleMode::ScaleWithHeight"}
+		u3 %ReferenceHeight{1080}
+		s %CancelEvent{"Close"}
+	}
+}
+o
+{
+	Uuid %id{u4{12852721387753934480,6109921945591201571}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{13698206280769506219,5947796609375469088}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Menu"}
+		VarArray %Tags{}
 	}
 }
 o
@@ -253,6 +280,7 @@ o
 		VarArray %Children
 		{
 			Uuid{u4{16398609780895874696,6397769129845200138}}
+			Uuid{u4{12852721387753934480,6109921945591201571}}
 		}
 		VarArray %Components
 		{
@@ -4273,210 +4301,6 @@ o
 }
 o
 {
-	Uuid %id{u4{17867666209445351571,5975097765094028394}}
-	s %t{"plPrefabReferenceComponent"}
-	u3 %v{5}
-	p
-	{
-		b %Active{1}
-		s %Prefab{"{ 3d3abc9a-694f-5c0c-8074-56c2e4295510 }"}
-	}
-}
-o
-{
-	Uuid %id{u4{1431060533744471169,6117684029479898001}}
-	s %t{"plGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{17867666209445351571,5975097765094028394}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0,0,0x8FC2353F}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"plObjectMode::Automatic"}
-		s %Name{"Car"}
-		VarArray %Tags{}
-	}
-}
-o
-{
-	Uuid %id{u4{14377455718784186767,6279971115400291451}}
-	s %t{"plPrefabReferenceComponent"}
-	u3 %v{5}
-	p
-	{
-		b %Active{1}
-		s %Prefab{"{ f79c1bc9-8f4d-5404-bd81-4382f78ece71 }"}
-	}
-}
-o
-{
-	Uuid %id{u4{14534504948786718637,6560545425182100577}}
-	s %t{"plGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{14377455718784186767,6279971115400291451}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0,0x0000E0C0,0xC3F5283F}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"plObjectMode::Automatic"}
-		s %Name{"Bike"}
-		VarArray %Tags{}
-	}
-}
-o
-{
-	Uuid %id{u4{13938550649549368202,6013788367776728381}}
-	s %t{"plPrefabReferenceComponent"}
-	u3 %v{5}
-	p
-	{
-		b %Active{1}
-		s %Prefab{"{ 286581aa-99dc-57db-b743-3537663f0b87 }"}
-	}
-}
-o
-{
-	Uuid %id{u4{11161614912200347522,6344596226419179867}}
-	s %t{"plGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{13938550649549368202,6013788367776728381}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0,0x000068C1,0x9A99193F}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"plObjectMode::Automatic"}
-		s %Name{"Tank"}
-		VarArray %Tags{}
-	}
-}
-o
-{
-	Uuid %id{u4{4231362182938609070,6789855540047140501}}
-	s %t{"plPrefabReferenceComponent"}
-	u3 %v{5}
-	p
-	{
-		b %Active{1}
-		s %Prefab{"{ 9e1c2e99-84a0-5216-b86a-ce08e5d22fae }"}
-	}
-}
-o
-{
-	Uuid %id{u4{2590647982997527965,5784574882251911917}}
-	s %t{"plGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{4231362182938609070,6789855540047140501}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0,0x0000E040,0x5C8F423F}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"plObjectMode::Automatic"}
-		s %Name{"Jeep"}
-		VarArray %Tags{}
-	}
-}
-o
-{
-	Uuid %id{u4{16381835974041865118,5833901676606663363}}
-	s %t{"plPrefabReferenceComponent"}
-	u3 %v{5}
-	p
-	{
-		b %Active{1}
-		s %Prefab{"{ 362f1543-1933-5840-9189-448f8b9203c0 }"}
-	}
-}
-o
-{
-	Uuid %id{u4{2749932616566788767,6168493165699386258}}
-	s %t{"plGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{16381835974041865118,5833901676606663363}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0,0x00006041,0x8FC2353F}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"plObjectMode::Automatic"}
-		s %Name{"DriftCar"}
-		VarArray %Tags{}
-	}
-}
-o
-{
-	Uuid %id{u4{15587783180212922285,6184570220535152643}}
-	s %t{"plPrefabReferenceComponent"}
-	u3 %v{5}
-	p
-	{
-		b %Active{1}
-		s %Prefab{"{ f227a083-6193-5477-97e7-6d74150e57b3 }"}
-	}
-}
-o
-{
-	Uuid %id{u4{12885210020673912987,6822301937676205405}}
-	s %t{"plGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{15587783180212922285,6184570220535152643}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x000060C1,0x0000C040,0xCDCC4C3F}}
-		Quat %LocalRotation{f{0,0,0xD4D031BE,0x5C1C7C3F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"plObjectMode::Automatic"}
-		s %Name{"ParkedTruck"}
-		VarArray %Tags{}
-	}
-}
-o
-{
 	Uuid %id{u4{10798882506869384630,4696811982967372957}}
 	s %t{"plSceneLayer"}
 	u3 %v{3}
@@ -4930,12 +4754,6 @@ o
 			Uuid{u4{13289007143975527842,6180189371372940397}}
 			Uuid{u4{11628386989682236289,6029294331114282237}}
 			Uuid{u4{17915242787276175016,6803921681006313955}}
-			Uuid{u4{1431060533744471169,6117684029479898001}}
-			Uuid{u4{14534504948786718637,6560545425182100577}}
-			Uuid{u4{11161614912200347522,6344596226419179867}}
-			Uuid{u4{2590647982997527965,5784574882251911917}}
-			Uuid{u4{2749932616566788767,6168493165699386258}}
-			Uuid{u4{12885210020673912987,6822301937676205405}}
 			Uuid{u4{8941032325713740990,5024201859477955617}}
 			Uuid{u4{16491210399378257059,5281820423958725010}}
 		}

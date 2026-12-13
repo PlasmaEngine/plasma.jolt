@@ -149,6 +149,22 @@ InputAction
 InputAction
 {
 	string %Set{"Default"}
+	string %Action{"Menu"}
+	bool %TimeScale{false}
+	Slot
+	{
+		string %Key{"keyboard_tab"}
+		float %Scale{1}
+	}
+	Slot
+	{
+		string %Key{"controller0_button_x"}
+		float %Scale{1}
+	}
+}
+InputAction
+{
+	string %Set{"Default"}
 	string %Action{"Select1"}
 	bool %TimeScale{false}
 	Slot
@@ -204,22 +220,11 @@ InputAction
 InputAction
 {
 	string %Set{"Default"}
-	string %Action{"NextVehicle"}
+	string %Action{"Select6"}
 	bool %TimeScale{false}
 	Slot
 	{
-		string %Key{"controller0_pad_right"}
-		float %Scale{1}
-	}
-}
-InputAction
-{
-	string %Set{"Default"}
-	string %Action{"PreviousVehicle"}
-	bool %TimeScale{false}
-	Slot
-	{
-		string %Key{"controller0_pad_left"}
+		string %Key{"keyboard_6"}
 		float %Scale{1}
 	}
 }

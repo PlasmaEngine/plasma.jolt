@@ -24,15 +24,29 @@ o
 			s{"Scripts/VehicleSelect.as"}
 		}
 		Uuid %DocumentID{u4{11265098197829752217,6373288217310891530}}
-		u4 %Hash{11234951580294993419}
+		u4 %Hash{4709123959583511995}
 		VarArray %MetaInfo
 		{
 			Uuid{u4{6455550894222796942,6510759222655324688}}
 		}
 		VarArray %Outputs{}
-		VarArray %PackageDeps{}
+		VarArray %PackageDeps
+		{
+			s{"{ 286581aa-99dc-57db-b743-3537663f0b87 }"}
+			s{"{ 362f1543-1933-5840-9189-448f8b9203c0 }"}
+			s{"{ 3d3abc9a-694f-5c0c-8074-56c2e4295510 }"}
+			s{"{ 9e1c2e99-84a0-5216-b86a-ce08e5d22fae }"}
+			s{"{ f227a083-6193-5477-97e7-6d74150e57b3 }"}
+			s{"{ f79c1bc9-8f4d-5404-bd81-4382f78ece71 }"}
+		}
 		VarArray %References
 		{
+			s{"{ 286581aa-99dc-57db-b743-3537663f0b87 }"}
+			s{"{ 362f1543-1933-5840-9189-448f8b9203c0 }"}
+			s{"{ 3d3abc9a-694f-5c0c-8074-56c2e4295510 }"}
+			s{"{ 9e1c2e99-84a0-5216-b86a-ce08e5d22fae }"}
+			s{"{ f227a083-6193-5477-97e7-6d74150e57b3 }"}
+			s{"{ f79c1bc9-8f4d-5404-bd81-4382f78ece71 }"}
 			s{"Scripts/VehicleSelect.as"}
 		}
 	}

@@ -1,23 +1,26 @@
 # Vehicle Proving Ground
 
-A test track for the Jolt vehicle components: five drivable vehicles with chase cameras, a parked truck, and areas
-that test acceleration, braking, steering, suspension and grip. Everything is built from engine primitives and
-prototype materials, so the sample has no third-party assets.
+A test track for the Jolt vehicle components: six vehicles with chase cameras, picked from a menu, and areas that test
+acceleration, braking, steering, suspension and grip. Everything is built from engine primitives and prototype
+materials, so the sample has no third-party assets.
 
 Open this folder as a project in the editor, open `Scenes/ProvingGround.plScene` and use **Play the Game** (or run the
 scene in the Player).
 
 ## The vehicles
 
-All five stand in a row on the yellow start pad, facing +X. You start in the car; the others wait with their brakes on.
+The game starts with the car on the yellow start pad and the vehicle menu open. Pick a vehicle with the mouse, or with
+the arrow keys and Enter (the D-pad and A on a gamepad). Only the vehicle you drive exists: picking another deletes it
+and puts the new one on the start pad, facing +X.
 
-| Key | Vehicle | Where on the pad | What it is |
-| --- | --- | --- | --- |
-| 1 | **Car** | Middle | 1300 kg, all-wheel drive, 500 Nm |
-| 2 | **Bike** | 7 m left | A 240 kg motorcycle (**Jolt Motorcycle**): balances by itself and leans into turns |
-| 3 | **Tank** | 14.5 m left | 5000 kg on six road wheels a side (**Jolt Tracked Vehicle**). Steer with no throttle to turn on the spot |
-| 4 | **Jeep** | 7 m right | 1800 kg off-roader: long, soft suspension, big wheels, all-wheel drive. For the bumps, the ramp and the grass |
-| 5 | **DriftCar** | 14 m right | 1250 kg, rear-wheel drive, 650 Nm, a locked differential, 45° of steering and less grip at the back. Kick the tail out with the handbrake |
+| Key | Vehicle | What it is |
+| --- | --- | --- |
+| 1 | **Car** | 1300 kg, all-wheel drive, 500 Nm |
+| 2 | **Motorcycle** | 240 kg (**Jolt Motorcycle**): balances by itself and leans into turns |
+| 3 | **Tank** | 5000 kg on six road wheels a side (**Jolt Tracked Vehicle**). Steer with no throttle to turn on the spot |
+| 4 | **Jeep** | 1800 kg off-roader: long, soft suspension, big wheels, all-wheel drive. For the bumps, the ramp and the grass |
+| 5 | **Drift car** | 1250 kg, rear-wheel drive, 650 Nm, a locked differential, 45° of steering and less grip at the back. Kick the tail out with the handbrake |
+| 6 | **Truck** | 3500 kg, rear-wheel drive, 1100 Nm |
 
 ## Controls
 
@@ -28,15 +31,17 @@ All five stand in a row on the yellow start pad, facing +X. You start in the car
 | Steer | A / D or Left / Right | Left stick |
 | Handbrake | Space | A |
 | Shift up / down (manual gearbox only) | E / Q | Right / left shoulder |
-| Drive another vehicle | 1 to 5 | D-pad left / right |
-| Put the vehicle you drive back on its place on the start pad | R | Y |
+| Open or close the vehicle menu | Tab | X |
+| Drive another vehicle without the menu | 1 to 6 | |
+| Put the vehicle back on the start pad | R | Y |
 
-The vehicle list and the one you drive are shown at the top left. Every vehicle has an automatic gearbox. To try the
+While the menu is open the vehicle holds its brakes, so the arrow keys and the stick move between the buttons; B on a
+gamepad closes it. The vehicle you drive is shown at the top left. Every vehicle has an automatic gearbox. To try the
 manual one, turn off **Automatic** on the vehicle component of its prefab.
 
 ## What is on the track
 
-The start pad is at the origin; the car stands in line with the straight.
+The start pad is at the origin, in line with the straight.
 
 | Area | Where | What it shows |
 | --- | --- | --- |
@@ -46,30 +51,35 @@ The start pad is at the origin; the car stands in line with the straight.
 | **Ramp** | 45 m to the left, 12° up to a 2 m deck and down again | Suspension limits on landing and the WheelLanded event |
 | **Banked hairpin** | At the end of the straight, turning right, banked 12° | Cornering load on the outer wheels and the anti-roll bars |
 | **Grass and ice** | 80 m to the left | Surface friction: the same car on Grass (0.6) and Ice (0.05) next to the Asphalt (1.0) of the rest of the track |
-| **Parked truck** | Behind the start pad | A heavier rear-wheel-drive vehicle built from the same components. Push it with another vehicle |
 
 ## How it is built
 
-- `Prefabs/Car.plPrefab`: the root object carries the **Jolt Dynamic Actor** (1300 kg, centre of mass lowered to the
-  axle height) and the **Jolt Wheeled Vehicle**, and has the global key `Car`. The body and cabin are box shapes on
-  child objects. Each wheel is a child object with a **Jolt Vehicle Wheel** component and a cylinder mesh under it,
-  which the vehicle turns and spins.
-- The `Driver` child object has the **Jolt Vehicle Player Input**, an **Input** component for the `Default` input set
-  and the chase camera: a Main View **Camera**, a **Camera Director** with Damping and FOV Kick modifiers, and a **Third
-  Person View** that follows the vehicle (6 m behind, position lag 0.12 s, recentres after 1 s). Deactivating `Driver`
-  parks the vehicle and takes its camera away.
-- `Prefabs/Bike.plPrefab`, `Tank.plPrefab`, `Jeep.plPrefab` and `DriftCar.plPrefab`: the same structure with a
-  **Jolt Motorcycle**, a **Jolt Tracked Vehicle** and two tunings of the **Jolt Wheeled Vehicle**.
-- `Prefabs/Truck.plPrefab`: the same structure, heavier, rear-wheel drive, without a `Driver`.
-- `Scripts/VehicleSelect.as`: an AngelScript component on the start pad. On 1 to 5 (or the D-pad) it activates the
-  chosen vehicle's `Driver` object, deactivates the others' and puts their brakes on. On **Reset** it calls `Teleport`
-  on the vehicle you drive, which stops it and puts it back on its place.
+- `Prefabs/Car.plPrefab`: the root object, called `Car`, carries the **Jolt Dynamic Actor** (1300 kg, centre of mass
+  lowered to the axle height) and the **Jolt Wheeled Vehicle**. The body and cabin are box shapes on child objects.
+  Each wheel is a child object with a **Jolt Vehicle Wheel** component and a cylinder mesh under it, which the vehicle
+  turns and spins.
+- The `Driver` child object has the **Jolt Vehicle Player Input** and an **Input** component for the `Default` input
+  set. Deactivating it takes the controls away. The `ChaseCamera` child has a Main View **Camera**, a **Camera
+  Director** with Damping and FOV Kick modifiers, and a **Third Person View** that follows the vehicle (6 m behind,
+  position lag 0.12 s, recentres after 1 s).
+- `Prefabs/Bike.plPrefab`, `Tank.plPrefab`, `Jeep.plPrefab`, `DriftCar.plPrefab` and `Truck.plPrefab`: the same
+  structure with a **Jolt Motorcycle**, a **Jolt Tracked Vehicle** and three tunings of the **Jolt Wheeled Vehicle**.
+- `UI/VehicleMenu.plUiDocumentAsset`: the menu, a **UI Document** with a button per vehicle, Reset and Close. Each
+  button's Click Event is the name of what it picks. The start pad's `Menu` child shows it with a **UI Canvas**
+  (scaled to the window height); the texts use the debug font.
+- `Scripts/VehicleSelect.as`: an AngelScript component on the start pad. When the game starts, it spawns the car. On a
+  menu button's event or 1 to 6 it deletes the vehicle you drive and spawns the chosen prefab on the start pad
+  (`plPrefabs::SpawnPrefabAsChild`, then detached); the new vehicle gets the global key `DrivenVehicle`, which is how
+  the script finds it. While the menu is open it deactivates the vehicle's `Driver` and puts the brakes on. On
+  **Reset** it calls `Teleport`, which stops the vehicle and puts it back on the start pad.
 - `Surfaces/`: Asphalt, Grass and Ice. The ground, ramps, bumps and hairpin are static actors with box shapes and the
   Asphalt surface. The vehicle combines each tyre's grip with the friction of the surface under it.
-- `RuntimeConfigs/InputConfig.ddl`: the input actions in the table above.
+- `RuntimeConfigs/InputConfig.ddl`: the input actions in the table above. `RuntimeConfigs/Window.ddl` shows the mouse
+  cursor for the menu.
 
-The project lists three packages: plasma.jolt, plasma.cameras (the chase cameras) and plasma.angelscript (the
-selection script). The editor offers to install them when the project opens.
+The project lists four packages: plasma.jolt, plasma.cameras (the chase cameras), plasma.angelscript (the selection
+script) and plasma.gameui (the menu; its runtime is part of the engine). The editor offers to install them when the
+project opens.
 
 ## Regenerating
 
@@ -83,9 +93,9 @@ Asset GUIDs are fixed, so regenerating keeps every reference valid. The script a
 prefab, `Assets/Prefabs/Vehicles/JoltCar.plPrefab`. The files are written the way hand-authored assets are; to change
 one in the editor, open and save it once.
 
-To cook the sample headlessly with local package builds, build plasma.jolt, plasma.cameras and plasma.angelscript
-against the same engine build, close any editor that has the sample open, then run:
+To cook the sample headlessly with local package builds, build plasma.jolt, plasma.cameras, plasma.angelscript and
+plasma.gameui against the same engine build, close any editor that has the sample open, then run:
 
 ```
-powershell -File Samples\VehicleProvingGround\Tools\Cook.ps1 -Sdk <engine checkout> -Cameras <plasma.cameras checkout> -AngelScript <plasma.angelscript checkout>
+powershell -File Samples\VehicleProvingGround\Tools\Cook.ps1 -Sdk <engine checkout> -Cameras <plasma.cameras checkout> -AngelScript <plasma.angelscript checkout> -GameUi <plasma.gameui checkout>
 ```

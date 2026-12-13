@@ -22,7 +22,7 @@ o
 		s %AssetType{"Prefab"}
 		VarArray %Dependencies{}
 		Uuid %DocumentID{u4{12922813141073389463,6086440709465284739}}
-		u4 %Hash{17145630585643540713}
+		u4 %Hash{8540747837172557501}
 		VarArray %MetaInfo
 		{
 			Uuid{u4{1039955708675915690,6155304670152225434}}
@@ -622,6 +622,149 @@ o
 }
 o
 {
+	Uuid %id{u4{4937977605724682661,6444210951598211790}}
+	s %t{"plJoltVehiclePlayerInputComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+	}
+}
+o
+{
+	Uuid %id{u4{17002264675706967991,6050319760962429571}}
+	s %t{"plInputComponent"}
+	u3 %v{4}
+	p
+	{
+		b %Active{1}
+		s %InputSet{"Default"}
+	}
+}
+o
+{
+	Uuid %id{u4{12658717617462740105,6326590658235535230}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{4937977605724682661,6444210951598211790}}
+			Uuid{u4{17002264675706967991,6050319760962429571}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0,0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"Driver"}
+		VarArray %Tags{}
+	}
+}
+o
+{
+	Uuid %id{u4{7803839487441852803,5818385514822367030}}
+	s %t{"plCameraFovKickModifier"}
+	u3 %v{1}
+	p
+	{
+		f %SpeedThreshold{0x00007041}
+		f %FullSpeed{0x00002042}
+		f %MaxKick{0x00004041}
+	}
+}
+o
+{
+	Uuid %id{u4{13097437101940518274,6654305284063154995}}
+	s %t{"plCameraDampingModifier"}
+	u3 %v{1}
+	p
+	{
+	}
+}
+o
+{
+	Uuid %id{u4{473407595482607285,6875763089563710096}}
+	s %t{"plCameraComponent"}
+	u3 %v{16}
+	p
+	{
+		b %Active{1}
+		s %UsageHint{"plCameraUsageHint::MainView"}
+		f %FOV{0x00008C42}
+		f %NearPlane{0xCDCCCC3D}
+		f %FarPlane{0x00007A44}
+	}
+}
+o
+{
+	Uuid %id{u4{18431390087203367858,6333842914531254484}}
+	s %t{"plCameraDirectorComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Modifiers
+		{
+			Uuid{u4{13097437101940518274,6654305284063154995}}
+			Uuid{u4{7803839487441852803,5818385514822367030}}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{1329994127065758890,6263783222040039155}}
+	s %t{"plThirdPersonViewComponent"}
+	u3 %v{2}
+	p
+	{
+		b %Active{1}
+		s %TargetObject{".."}
+		Vec3 %TargetOffsetLow{f{0,0,0x9A991940}}
+		Vec3 %TargetOffsetHigh{f{0,0,0x33333340}}
+		f %MinDistance{0x00000040}
+		f %MaxDistance{0x00000841}
+		f %CeilingHeight{0x00004041}
+		f %FloorHeight{0x000000C0}
+		b %HitDynamicShapes{0}
+		s %YawMode{"plCameraYawMode::FollowTarget"}
+		Time %PositionLag{d{0xB81E85EB51B8BE3F}}
+		b %AutoRecenter{1}
+		Time %RecenterDelay{d{0x000000000000F03F}}
+		f %LookAhead{0x00000040}
+	}
+}
+o
+{
+	Uuid %id{u4{18238354511888510094,6779934743925246990}}
+	s %t{"plGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{473407595482607285,6875763089563710096}}
+			Uuid{u4{18431390087203367858,6333842914531254484}}
+			Uuid{u4{1329994127065758890,6263783222040039155}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0x000008C1,0,0x00006040}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"plObjectMode::Automatic"}
+		s %Name{"ChaseCamera"}
+		VarArray %Tags{}
+	}
+}
+o
+{
 	Uuid %id{u4{3033889270015778488,6866254980229943591}}
 	s %t{"plGameObject"}
 	u3 %v{1}
@@ -636,6 +779,8 @@ o
 			Uuid{u4{774968736241738119,6211988333946778811}}
 			Uuid{u4{10523446857259809419,6207242702515326150}}
 			Uuid{u4{13748014670089657739,6011717340576016474}}
+			Uuid{u4{12658717617462740105,6326590658235535230}}
+			Uuid{u4{18238354511888510094,6779934743925246990}}
 		}
 		VarArray %Components
 		{

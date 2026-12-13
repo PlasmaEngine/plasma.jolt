@@ -13,8 +13,8 @@ scenes and scripts like any other physics object.
 | **Jolt Vehicle Player Input** (`plJoltVehiclePlayerInputComponent`) | The chassis object, or an object under it | Turns input actions into driver input |
 
 A ready-made car is in the package: `Prefabs/Vehicles/JoltCar.plPrefab`. The **Vehicle Proving Ground** sample
-(`Samples/VehicleProvingGround`) is a test track with five drivable vehicles (a car, a motorcycle, a tank, an off-road
-jeep and a drift car), chase cameras and a script that switches between them.
+(`Samples/VehicleProvingGround`) is a test track with six vehicles (a car, a motorcycle, a tank, an off-road jeep, a
+drift car and a truck), chase cameras, and a menu whose script spawns the vehicle you pick.
 
 ## Building a vehicle
 
@@ -212,9 +212,10 @@ In the editor, a wheel shows its size as a cylinder and its suspension travel as
 Reads input actions through an **Input** component on its own object or an object above it, and drives the vehicle
 on its own object or the nearest one above it.
 
-To switch which vehicle the player drives, put the Player Input, the Input component and the chase camera on a child
-object of each vehicle (the sample calls it `Driver`) and activate only the one being driven. Deactivating the Player
-Input lets go of every input; call `SetDriverInput(0, 0, 1, 1)` afterwards to leave the vehicle with its brakes on.
+To take the controls away from the player for a while (a menu, a cutscene, a parked vehicle), put the Player Input and
+the Input component on a child object of the vehicle (the sample calls it `Driver`) and deactivate that object. The
+Player Input then lets go of every input; call `SetDriverInput(0, 0, 1, 1)` afterwards to leave the vehicle with its
+brakes on. Keep the chase camera on another child, so that it stays.
 
 | Property | Default | Meaning |
 | --- | --- | --- |

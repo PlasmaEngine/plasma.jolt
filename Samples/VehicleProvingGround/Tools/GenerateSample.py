@@ -7,13 +7,14 @@ Usage: python Tools/GenerateSample.py <sdk root> [--project <dir>] [--no-templat
   --no-template  leave the package's Assets/Prefabs/Vehicles template alone
 
 Writes, under the project:
-  plProject, RuntimeConfigs/*, Editor/*        the project files, with plasma.jolt, plasma.cameras and plasma.angelscript
+  plProject, RuntimeConfigs/*, Editor/*        the project files, with plasma.jolt, plasma.cameras, plasma.angelscript and
+                                              plasma.gameui
   Surfaces/Asphalt|Grass|Ice.plSurfaceAsset   friction 1.0, 0.6 and 0.05
   Meshes/*Wheel.plMeshAsset                   cylinder primitives along the wheel axle
-  Prefabs/Car|Bike|Tank|Jeep|DriftCar.plPrefab   the drivable vehicles, each with a Driver child: player input, chase camera
-  Prefabs/Truck.plPrefab                      a heavier parked truck, rear-wheel drive
-  Scripts/VehicleSelect.as + .plAngelScriptAsset   1 to 5 pick the vehicle to drive, R puts it back on the start pad
-  Scenes/ProvingGround.plScene                the test track
+  Prefabs/Car|Bike|Tank|Jeep|DriftCar|Truck.plPrefab   the vehicles, each with a Driver child (player input) and a chase camera
+  UI/VehicleMenu.plUiDocumentAsset            the menu that picks the vehicle
+  Scripts/VehicleSelect.as + .plAngelScriptAsset   spawns the vehicle picked in the menu (or with 1 to 6) and deletes the last one
+  Scenes/ProvingGround.plScene                the test track, with no vehicle in it: the script spawns the one you drive
 
 and, in the package, Assets/Prefabs/Vehicles/JoltCar.plPrefab with its wheel mesh.
 
@@ -36,6 +37,7 @@ PACKAGE = SAMPLE.parent.parent
 # the versions of the other packages the project lists; plasma.jolt's comes from its manifest
 CAMERAS_VERSION = "1.2.0"
 ANGELSCRIPT_VERSION = "1.4.0"
+GAMEUI_VERSION = "1.6.0"
 
 NAMESPACE = uuid.UUID("2c7d40a6-5a8e-4f61-9b1e-0f7a3c9d5e21")
 
@@ -46,7 +48,7 @@ DOCUMENT_ROOT_ID = "u4{18096612296587978288,6449934965513159559}"
 TEMPLATE_SCENE_ID = "u4{14841776606954812814,5457590759842316574}"
 TEMPLATE_HASH = "u4 %Hash{16167880805885724146}"
 
-# the start pad: the vehicles stand on it in a row, facing +X
+# the start pad: the vehicle you pick appears in its middle, facing +X
 START = (0.0, 0.0, 0.0)
 
 # GUIDs of the assets this script writes
@@ -65,16 +67,20 @@ DRIFT_PREFAB = "prefab:drift car"
 BIKE_PREFAB = "prefab:bike"
 TANK_PREFAB = "prefab:tank"
 SELECT_SCRIPT = "script:vehicle select"
+VEHICLE_MENU = "ui:vehicle menu"
 
-# The drivable vehicles in key order (1 to 5), each with its prefab, its file name and its place in the row on the start pad
-# (y, left is -Y). The car is in the middle, in line with the straight.
+# The vehicles in menu and key order (1 to 6), each with its prefab, its file name and the label of its menu button.
 DRIVABLE = (
-    ("car", CAR_PREFAB, "Car", 0.0),
-    ("bike", BIKE_PREFAB, "Bike", -7.0),
-    ("tank", TANK_PREFAB, "Tank", -14.5),
-    ("jeep", JEEP_PREFAB, "Jeep", 7.0),
-    ("drift", DRIFT_PREFAB, "DriftCar", 14.0),
+    ("car", CAR_PREFAB, "Car", "Car"),
+    ("bike", BIKE_PREFAB, "Bike", "Motorcycle"),
+    ("tank", TANK_PREFAB, "Tank", "Tank"),
+    ("jeep", JEEP_PREFAB, "Jeep", "Jeep"),
+    ("drift", DRIFT_PREFAB, "DriftCar", "Drift car"),
+    ("truck", TRUCK_PREFAB, "Truck", "Truck"),
 )
+
+# The global key of the vehicle you drive: the script finds it with this.
+DRIVEN_KEY = "DrivenVehicle"
 SCENE = "scene:proving ground"
 TEMPLATE_PREFAB = "template:jolt car"
 TEMPLATE_WHEEL_MESH = "template:jolt car wheel"
@@ -367,7 +373,6 @@ class VehicleDesc:
         self.camera_height = 1.4
         self.drivable = True
         self.camera = True
-        self.global_key = ""
 
     def spawn_height(self) -> float:
         """How high above the ground the root goes so that the wheels at full droop just touch it."""
@@ -517,8 +522,8 @@ def car_desc(base: Base, kind: str) -> VehicleDesc:
         d.max_rpm = 4500.0
         d.differential = 4.1
         d.anti_roll = 4000.0
-        d.drivable = False
-        d.camera = False
+        d.camera_distance = 8.5
+        d.camera_height = 2.4
     return d
 
 
@@ -537,7 +542,7 @@ def wheel_layout(d: VehicleDesc):
 
 def vehicle_objects(o: Objects, base: Base, d: VehicleDesc, wheel_material) -> str:
     """The vehicle as objects under one root, which carries the actor and the vehicle. A drivable vehicle has a Driver child with
-    the player input and the chase camera: deactivating that object parks the vehicle and takes its camera away. Returns the root id."""
+    the player input, and a chase camera: deactivating the Driver takes the controls away and keeps the camera. Returns the root id."""
     children = []
 
     body_visual = o.game_object("body/visual", "Visual", scale=tuple(2.0 * h for h in d.body_half), components=[o.mesh("body/visual/mesh", base.box, d.body_material)])
@@ -590,9 +595,11 @@ def vehicle_objects(o: Objects, base: Base, d: VehicleDesc, wheel_material) -> s
 
     if d.drivable:
         driver = [o.component("driver/player input", "plJoltVehiclePlayerInputComponent", 1), o.component("driver/input", "plInputComponent", 4, '\t\ts %InputSet{"Default"}\n')]
-        children.append(o.game_object("driver", "Driver", components=driver, children=[chase_camera(o, d)] if d.camera else [], tags=()))
+        children.append(o.game_object("driver", "Driver", components=driver, tags=()))
+    if d.camera:
+        children.append(chase_camera(o, d))
 
-    return o.game_object("root", d.name, components=components, children=children, global_key=d.global_key)
+    return o.game_object("root", d.name, components=components, children=children)
 
 
 def chase_camera(o: Objects, d: VehicleDesc) -> str:
@@ -605,7 +612,7 @@ def chase_camera(o: Objects, d: VehicleDesc) -> str:
 
     director = var_array("Modifiers", [f"Uuid{{{damping}}}", f"Uuid{{{fov_kick}}}"])
 
-    # The Driver object sits at the vehicle's origin, so following it follows the vehicle.
+    # The camera is a child of the vehicle's root: ".." is the vehicle.
     view = '\t\ts %TargetObject{".."}\n'
     view += f"\t\tVec3 %TargetOffsetLow{{{vec((0, 0, d.camera_height))}}}\n\t\tVec3 %TargetOffsetHigh{{{vec((0, 0, d.camera_height + 0.4))}}}\n"
     view += f"\t\tf %MinDistance{{{f32(2.0)}}}\n\t\tf %MaxDistance{{{f32(d.camera_distance)}}}\n"
@@ -646,39 +653,45 @@ def vehicle_prefab(doc_name: str, base: Base, d: VehicleDesc) -> str:
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# The reset script
+# The selection script and its menu
 
 
 def select_source(vehicles) -> str:
-    """The selection script. vehicles: (VehicleDesc, slot y) in key order; their places on the start pad are written into it."""
+    """The selection script. vehicles: (VehicleDesc, prefab, menu label) in menu and key order."""
     count = len(vehicles)
-    names = "   ".join(f"{i + 1} {d.name}" for i, (d, _) in enumerate(vehicles))
-    keys = "".join(f"            case {i + 1}: return \"{d.global_key}\";\n" for i, (d, _) in enumerate(vehicles))
-    names_case = "".join(f"            case {i + 1}: return \"{d.name}\";\n" for i, (d, _) in enumerate(vehicles))
-    places = "".join(f"            case {i + 1}: return plVec3(0, {y:.1f}, {d.spawn_height():.2f});\n" for i, (d, y) in enumerate(vehicles))
-    selects = "".join(f"        else if (msg.InputAction == \"Select{i + 1}\")\n            Select({i + 1});\n" for i in range(count))
+    names_case = "".join(f"            case {i + 1}: return \"{d.name}\";\n" for i, (d, _, _) in enumerate(vehicles))
+    labels_case = "".join(f"            case {i + 1}: return \"{label}\";\n" for i, (_, _, label) in enumerate(vehicles))
+    prefabs_case = "".join(f"            case {i + 1}: return \"{ref(prefab)}\";\n" for i, (_, prefab, _) in enumerate(vehicles))
+    heights_case = "".join(f"            case {i + 1}: return {d.spawn_height():.2f};\n" for i, (d, _, _) in enumerate(vehicles))
+    selects = "".join(f"        else if (msg.InputAction == \"Select{i + 1}\")\n            Choose({i + 1});\n" for i in range(count))
 
-    return f"""// Hands the camera and the controls to one of the vehicles parked on the start pad: 1 to {count} on the keyboard, or left and
-// right on the D-pad. R (Y on a gamepad) puts the vehicle you drive back on its place.
+    return f"""// Puts the vehicle you pick on the start pad. Only that vehicle exists: picking another deletes it and spawns the new one.
 //
-// Each vehicle's root object has a global key and a Driver child with the player input and the chase camera. The vehicles you do
-// not drive have their Driver object deactivated and their brakes on. This object needs an Input component with the input set
-// that has the Select, NextVehicle, PreviousVehicle and Reset actions.
+// Pick in the menu (Tab, or X on a gamepad, opens and closes it), or with 1 to {count} on the keyboard. R (Y on a gamepad) puts the
+// vehicle back on the start pad. While the menu is open the vehicle holds its brakes, so the arrow keys and the stick move between
+// the buttons instead of driving.
+//
+// This object needs an Input component with the input set that has the Menu, Reset and Select actions, and a child called Menu
+// with the UI Canvas: its buttons raise plMsgUiEvent with the vehicle's name, "Reset" or "Close". Each vehicle prefab has a root
+// named like the vehicle and a Driver child with the player input; deactivating the Driver takes the controls away.
 class VehicleSelect : plAngelScriptClass
 {{
-    // The vehicle you drive, 1 to {count}.
+    // The vehicle on the start pad when the game starts, 1 to {count}.
     int Selected = 1;
+
+    // Whether the menu shows when the game starts.
+    bool MenuOpen = true;
 
     void OnSimulationStarted()
     {{
-        Select(Selected);
+        Choose(Selected);
+        SetMenuOpen(MenuOpen);
     }}
 
     void Update()
     {{
-        const plString sName = NameOf(Selected);
         plStringBuilder sText;
-        sText.Set("{names}   (D-pad: next / previous, R: reset)\\nDriving: ", sName.GetView());
+        sText.Set("Driving: ", LabelOf(Selected).GetView(), "\\nTab (X on a gamepad): vehicle menu   R (Y): back to the start pad");
         plDebug::DrawInfoText(sText.GetView(), plDebugTextPlacement::TopLeft, "Vehicles", plColor(1, 1, 1, 1));
     }}
 
@@ -687,22 +700,31 @@ class VehicleSelect : plAngelScriptClass
         if (msg.TriggerState != plTriggerState::Activated)
             return;
 
-        if (msg.InputAction == "Reset")
-            ResetSelected();
-{selects}        else if (msg.InputAction == "NextVehicle")
-            Select(Selected % {count} + 1);
-        else if (msg.InputAction == "PreviousVehicle")
-            Select((Selected + {count - 2}) % {count} + 1);
-    }}
+        if (msg.InputAction == "Menu")
+            SetMenuOpen(!MenuOpen);
+        else if (msg.InputAction == "Reset")
+            ResetVehicle();
+{selects}    }}
 
-    plString KeyOf(int iVehicle)
+    void OnMsgUiEvent(plMsgUiEvent@ msg)
     {{
-        switch (iVehicle)
+        if (msg.Identifier == "Reset")
         {{
-{keys}        }}
-        return "";
+            ResetVehicle();
+        }}
+        else if (msg.Identifier != "Close")
+        {{
+            for (int i = 1; i <= {count}; ++i)
+            {{
+                if (msg.Identifier == NameOf(i).GetView())
+                    Choose(i);
+            }}
+        }}
+
+        SetMenuOpen(false);
     }}
 
+    // The name of the vehicle's root object.
     plString NameOf(int iVehicle)
     {{
         switch (iVehicle)
@@ -711,41 +733,88 @@ class VehicleSelect : plAngelScriptClass
         return "";
     }}
 
-    // Where the vehicle's root goes, relative to this object: its place in the row, high enough for its wheels to touch down.
-    plVec3 PlaceOf(int iVehicle)
+    plString LabelOf(int iVehicle)
     {{
         switch (iVehicle)
         {{
-{places}        }}
-        return plVec3(0, 0, 1);
+{labels_case}        }}
+        return "";
     }}
 
-    plGameObject@ FindVehicle(int iVehicle)
+    plString PrefabOf(int iVehicle)
     {{
-        const plString sKey = KeyOf(iVehicle);
+        switch (iVehicle)
+        {{
+{prefabs_case}        }}
+        return "";
+    }}
+
+    // How high above this object the vehicle's root goes, so that its wheels touch down without a drop.
+    float HeightOf(int iVehicle)
+    {{
+        switch (iVehicle)
+        {{
+{heights_case}        }}
+        return 1;
+    }}
+
+    plGameObject@ FindVehicle()
+    {{
         plGameObject@ vehicle;
-        if (!GetWorld().TryGetObjectWithGlobalKey(plTempHashedString(sKey.GetView()), vehicle))
+        if (!GetWorld().TryGetObjectWithGlobalKey(plTempHashedString("{DRIVEN_KEY}"), vehicle))
             return null;
         return vehicle;
     }}
 
-    void Select(int iVehicle)
+    void Choose(int iVehicle)
     {{
-        Selected = iVehicle;
+        if (iVehicle < 1 || iVehicle > {count})
+            return;
 
-        // Park the others first, so only one chase camera is ever active.
-        for (int i = 1; i <= {count}; ++i)
+        plGameObject@ old = FindVehicle();
+        if (old !is null)
         {{
-            if (i != iVehicle)
-                SetDriving(i, false);
+            // Picking the vehicle you drive puts it back on the start pad.
+            if (iVehicle == Selected)
+            {{
+                ResetVehicle();
+                return;
+            }}
+
+            // The old vehicle is deleted at the end of the frame; its key goes now, so that the new one can take it.
+            old.SetGlobalKey("");
+            GetWorld().DeleteObjectDelayed(old.GetHandle());
         }}
 
-        SetDriving(iVehicle, true);
+        Selected = iVehicle;
+
+        // Spawned under this object to find it by name, then detached: it drives on its own.
+        plPrefabs::SpawnPrefabAsChild(PrefabOf(iVehicle).GetView(), GetOwner(), plTransform(plVec3(0, 0, HeightOf(iVehicle))));
+
+        plGameObject@ vehicle = GetOwner().FindChildByName(plTempHashedString(NameOf(iVehicle).GetView()), false);
+        if (vehicle is null)
+            return;
+
+        vehicle.SetGlobalKey("{DRIVEN_KEY}");
+        GetOwner().DetachChild(vehicle.GetHandle());
+
+        SetDriving(!MenuOpen);
     }}
 
-    void SetDriving(int iVehicle, bool bDriving)
+    void SetMenuOpen(bool bOpen)
     {{
-        plGameObject@ vehicle = FindVehicle(iVehicle);
+        MenuOpen = bOpen;
+
+        plGameObject@ menu = GetOwner().FindChildByName(plTempHashedString("Menu"), false);
+        if (menu !is null)
+            menu.SetActiveFlag(bOpen);
+
+        SetDriving(!bOpen);
+    }}
+
+    void SetDriving(bool bDriving)
+    {{
+        plGameObject@ vehicle = FindVehicle();
         if (vehicle is null)
             return;
 
@@ -753,15 +822,15 @@ class VehicleSelect : plAngelScriptClass
         if (driver !is null)
             driver.SetActiveFlag(bDriving);
 
-        // Deactivating the player input lets go of every input; a parked vehicle holds its brakes instead.
+        // Deactivating the player input lets go of every input; the vehicle holds its brakes instead.
         plJoltVehicleComponent@ component;
         if (!bDriving && vehicle.TryGetComponentOfBaseType(@component))
             component.SetDriverInput(0, 0, 1, 1);
     }}
 
-    void ResetSelected()
+    void ResetVehicle()
     {{
-        plGameObject@ vehicle = FindVehicle(Selected);
+        plGameObject@ vehicle = FindVehicle();
         if (vehicle is null)
             return;
 
@@ -770,13 +839,63 @@ class VehicleSelect : plAngelScriptClass
             return;
 
         const plTransform pad = GetOwner().GetGlobalTransform();
-        component.Teleport(pad.m_vPosition + PlaceOf(Selected), pad.m_qRotation);
+        component.Teleport(pad.m_vPosition + plVec3(0, 0, HeightOf(Selected)), pad.m_qRotation);
     }}
 }}
 """
 
 
-def select_script_asset(source: str) -> str:
+def menu_document() -> str:
+    """The vehicle menu: a panel on the left with a button per vehicle, Reset and Close. Each button raises its name as a
+    plMsgUiEvent (ClickEvent); the texts use the debug font, so the document needs no font asset."""
+    o = Objects(VEHICLE_MENU)
+
+    def element(path: str, type_name: str, version: int, anchor_min, anchor_max, offsets, properties: str = "", children=()) -> str:
+        props = var_array("Children", [f"Uuid{{{c}}}" for c in children])
+        props += f"\t\tVec2 %AnchorMin{{{vec(anchor_min)}}}\n\t\tVec2 %AnchorMax{{{vec(anchor_max)}}}\n\t\tVec4 %Offsets{{{vec(offsets)}}}\n"
+        return o.plain(path, type_name, version, props + properties)
+
+    def label(path: str, value: str, size: int, color, h_align: str = "Center") -> str:
+        props = f"\t\ts %Text{{{text(value)}}}\n\t\tu3 %FontSize{{{size}}}\n\t\tColorGamma %TextColor{{u1{{{','.join(str(c) for c in color)}}}}}\n"
+        props += f'\t\ts %HAlign{{"plUiTextHAlign::{h_align}"}}\n\t\ts %VAlign{{"plUiTextVAlign::Center"}}\n'
+        return element(path, "plUiText", 1, (0, 0), (1, 1), (0, 0, 0, 0), props)
+
+    def button(path: str, event: str, caption: str, y: float, focus: bool = False) -> str:
+        props = '\t\tColorGamma %Color{u1{39,39,42,255}}\n\t\tColorGamma %HoverColor{u1{20,184,166,255}}\n\t\tColorGamma %PressedColor{u1{13,148,136,255}}\n'
+        props += "\t\tVec4 %CornerRadius{" + vec((6, 6, 6, 6)) + "}\n"
+        props += f"\t\ts %ClickEvent{{{text(event)}}}\n\t\ts %Name{{{text(event)}}}\n"
+        props += f"\t\tb %DefaultFocus{{{1 if focus else 0}}}\n"
+        return element(path, "plUiButton", 1, (0, 0), (0, 0), (20, y, 280, 44), props, [label(path + "/label", caption, 22, (244, 244, 245, 255))])
+
+    children = [element("title", "plUiText", 1, (0, 0), (0, 0), (24, 14, 272, 44),
+                        f"\t\ts %Text{{{text('Choose a vehicle')}}}\n\t\tu3 %FontSize{{26}}\n\t\tColorGamma %TextColor{{u1{{255,255,255,255}}}}\n"
+                        '\t\ts %HAlign{"plUiTextHAlign::Left"}\n\t\ts %VAlign{"plUiTextVAlign::Center"}\n')]
+
+    y = 68.0
+    for i, (kind, _, name, caption) in enumerate(DRIVABLE):
+        children.append(button(f"button {kind}", name, f"{i + 1}   {caption}", y, focus=i == 0))
+        y += 52.0
+
+    y += 12.0
+    children.append(button("button reset", "Reset", "Back to the start pad", y))
+    y += 52.0
+    children.append(button("button close", "Close", "Close (Tab)", y))
+    y += 52.0
+
+    panel_props = '\t\tColorGamma %Color{u1{24,24,27,235}}\n\t\tColorGamma %BorderColor{u1{63,63,70,255}}\n'
+    panel_props += f"\t\tf %BorderWidth{{{f32(1.0)}}}\n\t\tVec4 %CornerRadius{{{vec((10, 10, 10, 10))}}}\n"
+    height = y + 8.0
+    panel = element("panel", "plUiPanel", 1, (0, 0.5), (0, 0.5), (32, -height / 2.0, 320, height), panel_props, children)
+
+    props_id = u4(VEHICLE_MENU + "/properties")
+    objects = o.text + obj(props_id, "plUiDocumentAssetProperties", 1, var_array("Children", [f"Uuid{{{panel}}}"]))
+    objects += obj(DOCUMENT_ROOT_ID, "plDocumentRoot", 1, var_array("Children", [f"Uuid{{{props_id}}}"]), name="ObjectTree")
+    body = "Objects\n{\n" + objects + "}\nTypes\n{\n}\n"
+    return header("UI Document", u4(VEHICLE_MENU), [], body) + body
+
+
+def select_script_asset(source: str, prefabs) -> str:
+    """prefabs: the prefabs the script spawns; the asset references them, so that they are packaged with it."""
     doc_id = u4(SELECT_SCRIPT)
     meta_id = u4(SELECT_SCRIPT + "/exposed parameters")
     props_id = u4(SELECT_SCRIPT + "/properties")
@@ -792,7 +911,7 @@ def select_script_asset(source: str) -> str:
     body = "Objects\n{\n" + objects + "}\nTypes\n{\n}\n"
 
     exposed = obj(meta_id, "plExposedParameters", 3, "\t\tVarArray %Parameters{}\n")
-    return header("AngelScript", doc_id, [], body + source, meta_id=meta_id, dependencies=["Scripts/VehicleSelect.as"], extra=exposed) + body
+    return header("AngelScript", doc_id, [ref(p) for p in prefabs], body + source, meta_id=meta_id, dependencies=["Scripts/VehicleSelect.as"], extra=exposed) + body
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -806,7 +925,7 @@ def track(o: Objects, base: Base):
     # The ground: 400 m x 400 m of asphalt, its top at z = 0.
     roots.append(slab(o, "ground", "Ground", base, (0, 0, -0.5), (200.0, 200.0, 0.5), base.grey, surface=ASPHALT))
 
-    # Start pad, wide enough for the row of vehicles, with the selection script and its input.
+    # Start pad, with the selection script, its input and the vehicle menu. The script spawns the vehicle you pick in its middle.
     select_props = "\t\tb %HandleGlobalEvents{0}\n"
     select_props += "\t\tVarDict %Parameters{}\n"
     select_props += "\t\tb %PassThroughUnhandledEvents{0}\n"
@@ -814,8 +933,14 @@ def track(o: Objects, base: Base):
     select_props += "\t\tTime %UpdateInterval{d{0}}\n"
     select = o.component("start/select", "plScriptComponent", 3, select_props)
     select_input = o.component("start/input", "plInputComponent", 4, '\t\ts %InputSet{"Default"}\n')
-    pad_visual = o.game_object("start/visual", "Visual", (0, 0, 0.005), scale=(9.0, 36.0, 0.01), components=[o.mesh("start/visual/mesh", base.box, base.yellow, shadow=False)])
-    roots.append(o.game_object("start", "StartPad", START, components=[select, select_input], children=[pad_visual]))
+    pad_visual = o.game_object("start/visual", "Visual", (0, 0, 0.005), scale=(9.0, 6.0, 0.01), components=[o.mesh("start/visual/mesh", base.box, base.yellow, shadow=False)])
+    # The menu on the screen, 1080 px high at any window size. Its buttons' events go up to the script on the start pad; B on a
+    # gamepad (or Escape) raises Close.
+    canvas_props = f"\t\ts %UiDocument{{{o.asset(VEHICLE_MENU)}}}\n"
+    canvas_props += '\t\ts %ScaleMode{"plUiCanvasScaleMode::ScaleWithHeight"}\n\t\tu3 %ReferenceHeight{1080}\n'
+    canvas_props += '\t\ts %CancelEvent{"Close"}\n'
+    menu = o.game_object("start/menu", "Menu", components=[o.component("start/menu/canvas", "plUiCanvasComponent", 7, canvas_props)], tags=())
+    roots.append(o.game_object("start", "StartPad", START, components=[select, select_input], children=[pad_visual, menu]))
 
     # The straight: 200 m of darker lane along +X, with 50 m markers.
     lane = o.game_object("straight/visual", "Visual", (110.0, 0, 0.004), scale=(200.0, 8.0, 0.008), components=[o.mesh("straight/visual/mesh", base.box, base.black, shadow=False)])
@@ -907,17 +1032,9 @@ def scene_document(sdk: Path, base: Base) -> str:
     assert old_rig in doc, "the template's camera rig was not found"
     doc = doc.replace(old_rig, f"Vec3 %LocalPosition{{{vec((-14.0, -9.0, 6.0))}}}\n\t\tQuat %LocalRotation{{{vec(quat_mul(yaw(30.0), axis_angle((0, 1, 0), 15.0)))}}}")
 
+    # No vehicle is placed: the selection script on the start pad spawns the one you drive.
     o = Objects(SCENE)
     roots = track(o, base)
-
-    # The vehicles, as prefab instances that the engine creates at runtime: the drivable ones in a row on the start pad, the truck
-    # behind them.
-    for kind, prefab, name, y in DRIVABLE:
-        d = car_desc(base, kind)
-        component = o.component(f"{kind}/prefab", "plPrefabReferenceComponent", 5, f"\t\ts %Prefab{{{o.asset(prefab)}}}\n")
-        roots.append(o.game_object(kind, name, (START[0], START[1] + y, START[2] + d.spawn_height()), components=[component], tags=()))
-    truck = o.component("truck/prefab", "plPrefabReferenceComponent", 5, f"\t\ts %Prefab{{{o.asset(TRUCK_PREFAB)}}}\n")
-    roots.append(o.game_object("truck", "ParkedTruck", (-14.0, 6.0, 0.8), yaw(-20.0), components=[truck], tags=()))
 
     marker = "Objects\n{\n"
     assert marker in doc
@@ -949,14 +1066,8 @@ INPUT_ACTIONS = (
     ("ShiftUp", ("keyboard_e", "controller0_right_shoulder")),
     ("ShiftDown", ("keyboard_q", "controller0_left_shoulder")),
     ("Reset", ("keyboard_r", "controller0_button_y")),
-    ("Select1", ("keyboard_1",)),
-    ("Select2", ("keyboard_2",)),
-    ("Select3", ("keyboard_3",)),
-    ("Select4", ("keyboard_4",)),
-    ("Select5", ("keyboard_5",)),
-    ("NextVehicle", ("controller0_pad_right",)),
-    ("PreviousVehicle", ("controller0_pad_left",)),
-)
+    ("Menu", ("keyboard_tab", "controller0_button_x")),
+) + tuple((f"Select{i + 1}", (f"keyboard_{i + 1}",)) for i in range(len(DRIVABLE)))
 
 
 def input_config() -> str:
@@ -974,6 +1085,7 @@ def write_project(sdk: Path, project: Path) -> None:
         "plasma.jolt": package_version(PACKAGE),
         "plasma.cameras": CAMERAS_VERSION,
         "plasma.angelscript": ANGELSCRIPT_VERSION,
+        "plasma.gameui": GAMEUI_VERSION,
     }
 
     write(project / "plProject", "plEditor Project File")
@@ -990,8 +1102,21 @@ DataDir
 	bool %Writable{true}
 }
 """)
-    write(project / "RuntimeConfigs/Plugins.ddl", "".join(f'Plugin\n{{\n\tstring %Path{{"{p}"}}\n\tbool %LoadCopy{{false}}\n}}\n' for p in ("plJoltPlugin", "plCamerasPlugin", "plAngelScriptPlugin")))
+    # The Game UI loads before AngelScript, so that scripts know its messages.
+    write(project / "RuntimeConfigs/Plugins.ddl", "".join(f'Plugin\n{{\n\tstring %Path{{"{p}"}}\n\tbool %LoadCopy{{false}}\n}}\n' for p in ("plJoltPlugin", "plCamerasPlugin", "plGameUiPlugin", "plAngelScriptPlugin")))
     write(project / "RuntimeConfigs/InputConfig.ddl", input_config())
+    # The menu is used with the mouse: the cursor shows and may leave the window.
+    write(project / "RuntimeConfigs/Window.ddl", """WindowDesc
+{
+	string %Title{"Vehicle Proving Ground"}
+	string %Mode{"Window"}
+	Vec2u %Resolution{uint32{1600,900}}
+	bool %ClipMouseCursor{false}
+	bool %ShowMouseCursor{true}
+	bool %SetForegroundOnInit{true}
+	bool %CenterWindowOnDisplay{true}
+}
+""")
     write(project / "Editor/Packages.ddl", "".join(f'Package\n{{\n\tstring %Id{{"{i}"}}\n\tstring %Version{{"{v}"}}\n}}\n' for i, v in versions.items()))
 
     basics = sdk / "Data/UnitTests/GameEngineTest/Basics"
@@ -1018,25 +1143,21 @@ def main() -> None:
     write(project / "Surfaces/Grass.plSurfaceAsset", surface_asset(GRASS, 0.6))
     write(project / "Surfaces/Ice.plSurfaceAsset", surface_asset(ICE, 0.05, 0.05))
 
-    truck = car_desc(base, "truck")
-    write(project / "Meshes/TruckWheel.plMeshAsset", wheel_mesh_asset(TRUCK_WHEEL_MESH, truck.wheel_radius, truck.wheel_width, base.black))
-    write(project / "Prefabs/Truck.plPrefab", vehicle_prefab(TRUCK_PREFAB, base, truck))
-
     # The drift car shares the car's wheels.
-    wheel_meshes = {CAR_WHEEL_MESH: "CarWheel", JEEP_WHEEL_MESH: "JeepWheel", BIKE_WHEEL_MESH: "BikeWheel", TANK_WHEEL_MESH: "TankWheel"}
+    wheel_meshes = {CAR_WHEEL_MESH: "CarWheel", JEEP_WHEEL_MESH: "JeepWheel", BIKE_WHEEL_MESH: "BikeWheel", TANK_WHEEL_MESH: "TankWheel", TRUCK_WHEEL_MESH: "TruckWheel"}
     drivable = []
-    for kind, prefab, name, y in DRIVABLE:
+    for kind, prefab, name, label in DRIVABLE:
         d = car_desc(base, kind)
-        d.global_key = d.name
-        assert d.name == name, f"{kind}: the root is called {d.name}, the scene calls it {name}"
+        assert d.name == name, f"{kind}: the root is called {d.name}, the script looks for {name}"
         if d.wheel_mesh in wheel_meshes:
             write(project / f"Meshes/{wheel_meshes.pop(d.wheel_mesh)}.plMeshAsset", wheel_mesh_asset(d.wheel_mesh, d.wheel_radius, d.wheel_width, base.black))
         write(project / f"Prefabs/{name}.plPrefab", vehicle_prefab(prefab, base, d))
-        drivable.append((d, y))
+        drivable.append((d, prefab, label))
 
     source = select_source(drivable)
     write(project / "Scripts/VehicleSelect.as", source)
-    write(project / "Scripts/VehicleSelect.plAngelScriptAsset", select_script_asset(source))
+    write(project / "Scripts/VehicleSelect.plAngelScriptAsset", select_script_asset(source, [prefab for _, prefab, _, _ in DRIVABLE]))
+    write(project / "UI/VehicleMenu.plUiDocumentAsset", menu_document())
 
     write(project / "Scenes/ProvingGround.plScene", scene_document(args.sdk, base))
 
