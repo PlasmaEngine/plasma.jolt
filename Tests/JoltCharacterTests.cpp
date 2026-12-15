@@ -242,6 +242,41 @@ static void TestTeleportWhileDeactivated()
 
 PL_CREATE_SIMPLE_TEST_GROUP(JoltCharacter);
 
+PL_CREATE_SIMPLE_TEST(JoltCharacter, LookBetweenPhysicsSteps)
+{
+  Walker walker;
+  walker.m_World.AddFloor();
+  plWorld& world = walker.m_World.GetWorld();
+  plGameObject* pHead = walker.m_World.CreateObject(plVec3(0, 0, 1.5f));
+  {
+    PL_LOCK(world.GetWriteMarker());
+    world.SetGameObjectReferenceResolver([pHead](const void*, plComponentHandle, plStringView) { return pHead->GetHandle(); });
+    walker.m_pCharacter->SetHeadObjectReference("Head");
+  }
+  walker.m_World.Step(2);
+
+  {
+    PL_LOCK(world.GetWriteMarker());
+    walker.m_pCharacter->AddYawInput(0.175f);
+    walker.m_pCharacter->AddPitchInput(0.175f);
+    CheckNear(walker.m_pObject->GetGlobalDirForwards().y, 0.003054f, 0.00001f, "small yaw is visible before a physics step");
+    CheckNear((pHead->GetLocalRotation() * plVec3::MakeAxisX()).z, 0.003054f, 0.00001f, "small pitch is visible before a physics step");
+    walker.m_pCharacter->AddYawInput(89.825f);
+    walker.m_pCharacter->AddPitchInput(100.0f);
+    CheckNear(walker.m_pCharacter->GetHeadPitch(), 89.0f, 0.001f, "pitch is clamped immediately");
+  }
+  walker.m_World.Step(1);
+  {
+    PL_LOCK(world.GetWriteMarker());
+    CheckNear(walker.m_pObject->GetGlobalDirForwards().y, 1.0f, 0.001f, "physics does not apply yaw twice");
+    walker.m_pCharacter->SetExternallyDriven(true);
+    walker.m_pCharacter->AddYawInput(90.0f);
+    walker.m_pCharacter->AddPitchInput(-45.0f);
+    CheckNear(walker.m_pObject->GetGlobalDirForwards().y, 1.0f, 0.001f, "remote yaw is left alone");
+    CheckNear(walker.m_pCharacter->GetHeadPitch(), 89.0f, 0.001f, "remote pitch is left alone");
+  }
+}
+
 PL_CREATE_SIMPLE_TEST(JoltCharacter, StandsOnFloor)
 {
   TestStandsOnFloor();

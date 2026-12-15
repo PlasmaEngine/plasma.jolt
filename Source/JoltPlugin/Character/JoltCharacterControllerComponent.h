@@ -66,6 +66,13 @@ public:
   /// \see SetObjectToIgnore()
   void ClearObjectToIgnore();
 
+  /// \brief Returns the physics object filter ID used by the presence body, or plInvalidIndex.
+  plUInt32 GetObjectFilterID() const { return m_uiObjectFilterID; } // [ scriptable ]
+
+  /// \brief Enables or disables the character's presence body collision in physics queries.
+  void SetCollisionEnabled(bool bEnabled);                                  // [ scriptable ]
+  bool IsCollisionEnabled() const { return m_uiPresenceBodyID != plInvalidIndex; } // [ scriptable ]
+
 public:
   /// The collision layer determines with which other actors this actor collides. \see plJoltActorComponent
   plUInt8 m_uiCollisionLayer = 0; // [ property ]
@@ -201,6 +208,7 @@ private:
   void MovePresenceBody(plTime deltaTime);
 
   plUInt32 m_uiPresenceBodyID = plInvalidIndex;
+  plUInt32 m_uiObjectFilterID = plInvalidIndex;
 
   plJoltBodyFilter m_BodyFilter;
   plUInt32 m_uiUserDataIndex = plInvalidIndex;

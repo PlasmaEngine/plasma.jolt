@@ -144,6 +144,55 @@ public:
   /// Instantly teleports the character to the target position. Doesn't change its rotation.
   void TeleportCharacter(const plVec3& vGlobalFootPosition);
 
+  /// \brief Throws the character with a velocity in metres per second, during the next update, as a jump pad does.
+  ///
+  /// The velocity is added to the character's own, or with bOverrideXY and bOverrideZ it replaces the sideways or
+  /// the upward part of it. A launch lifts the character off the ground even where it could not jump.
+  void LaunchCharacter(const plVec3& vVelocity, bool bOverrideXY, bool bOverrideZ); // [ scriptable ]
+
+  /// \brief Adds a walking direction in world space for the next update, scaled by fScale.
+  ///
+  /// The direction is taken into the character's own frame; its upward part is ignored. What all calls of a frame add
+  /// up to is limited to a length of one, together with Move(), and then multiplied by the walking speed.
+  void AddMovementInput(const plVec3& vWorldDirection, float fScale); // [ scriptable ]
+
+  /// \brief Turns the character immediately about its up axis by this many degrees. Positive turns right.
+  ///
+  /// Unlike RotateZ(), the amount is not multiplied by the rotation speed.
+  void AddYawInput(float fDegrees); // [ scriptable ]
+
+  /// \brief Immediately tilts the head object up (positive) or down by this many degrees.
+  ///
+  /// The tilt is kept between MaxHeadPitch up and down. Without a head object nothing tilts.
+  void AddPitchInput(float fDegrees); // [ scriptable ]
+
+  /// \brief How far the head object is tilted up (positive) or down, in degrees.
+  float GetHeadPitch() const { return m_fHeadPitch; } // [ scriptable ]
+
+  /// \brief Sets the head tilt angle in degrees directly.
+  void SetHeadPitch(float fDegrees); // [ scriptable ]
+
+  /// \brief Sets the standing walk speed in metres per second.
+  void SetWalkSpeed(float fSpeed); // [ scriptable ]
+  float GetWalkSpeed() const { return m_fWalkSpeedStanding; } // [ scriptable ]
+
+  /// \brief Immediately clears horizontal and vertical velocity and pending input.
+  void StopMovement(); // [ scriptable ]
+
+  /// \brief Enables or disables character controller movement simulation.
+  void SetMovementEnabled(bool bEnabled); // [ scriptable ]
+
+  /// \brief Rotates the character around its up axis towards vTargetPos (clamped to fMaxTurnDeg when > 0).
+  void FacePoint(const plVec3& vTargetPos, float fMaxTurnDeg); // [ scriptable ]
+
+  /// \brief The character's velocity in metres per second, in world space, as it moved in the last update.
+  plVec3 GetVelocity() const; // [ scriptable ]
+
+  /// \brief The walking input of the last update in world space: its length is how far the stick or keys were pushed (0 to 1).
+  ///
+  /// Zero when nothing asked the character to walk. Animation logic reads it to tell starting and stopping from coasting.
+  plVec3 GetMovementInput() const { return m_vLastMovementInput; } // [ scriptable ]
+
   struct Config
   {
     bool m_bAllowJump = true;
@@ -212,6 +261,18 @@ protected:
   plUInt32 m_uiJoltBodyID = plInvalidIndex;
 
   plUniquePtr<JPH::CharacterContactListener> m_pContactListener;
+
+  // the launch for the next update (LaunchCharacter)
+  plVec3 m_vLaunchVelocity = plVec3::MakeZero();
+  bool m_bLaunchPending = false;
+  bool m_bLaunchOverrideXY = false;
+  bool m_bLaunchOverrideZ = false;
+
+  // The head object's initial rotation and current tilt.
+  plQuat m_qHeadBaseRotation = plQuat::MakeIdentity();
+  float m_fHeadPitch = 0.0f;
+  plAngle m_MaxHeadPitch = plAngle::MakeFromDegree(89.0f);
+  plVec3 m_vLastMovementInput = plVec3::MakeZero();
 
 private:
   const char* DummyGetter() const { return nullptr; }

@@ -38,6 +38,13 @@ PL_BEGIN_ABSTRACT_COMPONENT_TYPE(plJoltCharacterControllerComponent, 4)
     new plCategoryAttribute("Physics/Jolt/Character"),
   }
   PL_END_ATTRIBUTES;
+  PL_BEGIN_FUNCTIONS
+  {
+    PL_SCRIPT_FUNCTION_PROPERTY(GetObjectFilterID)->AddFlags(plPropertyFlags::Const),
+    PL_SCRIPT_FUNCTION_PROPERTY(SetCollisionEnabled, In, "Enabled"),
+    PL_SCRIPT_FUNCTION_PROPERTY(IsCollisionEnabled)->AddFlags(plPropertyFlags::Const),
+  }
+  PL_END_FUNCTIONS;
 }
 PL_END_ABSTRACT_COMPONENT_TYPE
 // clang-format on
@@ -53,6 +60,21 @@ void plJoltCharacterControllerComponent::SetObjectToIgnore(plUInt32 uiObjectFilt
 void plJoltCharacterControllerComponent::ClearObjectToIgnore()
 {
   m_BodyFilter.ClearFilter();
+}
+
+void plJoltCharacterControllerComponent::SetCollisionEnabled(bool bEnabled)
+{
+  if (bEnabled)
+  {
+    if (m_uiPresenceBodyID == plInvalidIndex && m_pCharacter != nullptr)
+    {
+      CreatePresenceBody();
+    }
+  }
+  else
+  {
+    RemovePresenceBody();
+  }
 }
 
 void plJoltCharacterControllerComponent::SerializeComponent(plWorldWriter& inout_stream) const
@@ -448,7 +470,7 @@ void plJoltCharacterControllerComponent::CreatePresenceBody()
   m_uiUserDataIndex = pModule->AllocateUserData(pUserData);
   pUserData->Init(this);
 
-  plUInt32 m_uiObjectFilterID = pModule->CreateObjectFilterID();
+  m_uiObjectFilterID = pModule->CreateObjectFilterID();
 
   bodyCfg.mAllowSleeping = false;
   bodyCfg.mPosition = plJoltConversionUtils::ToVec3(trans.m_Position);
@@ -497,7 +519,11 @@ void plJoltCharacterControllerComponent::RemovePresenceBody()
   pBodies->DestroyBody(bodyId);
 
   pModule->DeallocateUserData(m_uiUserDataIndex);
-  // pModule->DeleteObjectFilterID(m_uiObjectFilterID);
+  if (m_uiObjectFilterID != plInvalidIndex)
+  {
+    pModule->DeleteObjectFilterID(m_uiObjectFilterID);
+    m_uiObjectFilterID = plInvalidIndex;
+  }
 }
 
 void plJoltCharacterControllerComponent::MovePresenceBody(plTime deltaTime)

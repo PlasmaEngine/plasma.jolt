@@ -68,6 +68,19 @@ PL_BEGIN_COMPONENT_TYPE(plJoltDefaultCharacterComponent, 1, plComponentMode::Dyn
   {
     //PL_SCRIPT_FUNCTION_PROPERTY(IsDestinationUnobstructed, In, "globalFootPosition", In, "characterHeight"),
     PL_SCRIPT_FUNCTION_PROPERTY(TeleportCharacter, In, "globalFootPosition"),
+    PL_SCRIPT_FUNCTION_PROPERTY(LaunchCharacter, In, "Velocity", In, "OverrideXY", In, "OverrideZ"),
+    PL_SCRIPT_FUNCTION_PROPERTY(AddMovementInput, In, "WorldDirection", In, "Scale"),
+    PL_SCRIPT_FUNCTION_PROPERTY(AddYawInput, In, "Degrees"),
+    PL_SCRIPT_FUNCTION_PROPERTY(AddPitchInput, In, "Degrees"),
+    PL_SCRIPT_FUNCTION_PROPERTY(GetHeadPitch),
+    PL_SCRIPT_FUNCTION_PROPERTY(SetHeadPitch, In, "Degrees"),
+    PL_SCRIPT_FUNCTION_PROPERTY(SetWalkSpeed, In, "Speed"),
+    PL_SCRIPT_FUNCTION_PROPERTY(GetWalkSpeed),
+    PL_SCRIPT_FUNCTION_PROPERTY(StopMovement),
+    PL_SCRIPT_FUNCTION_PROPERTY(SetMovementEnabled, In, "Enabled"),
+    PL_SCRIPT_FUNCTION_PROPERTY(FacePoint, In, "TargetPosition", In, "MaxTurnDeg")->AddAttributes(new plFunctionArgumentAttributes(1, new plDefaultValueAttribute(0.0f))),
+    PL_SCRIPT_FUNCTION_PROPERTY(GetVelocity),
+    PL_SCRIPT_FUNCTION_PROPERTY(GetMovementInput),
     PL_SCRIPT_FUNCTION_PROPERTY(IsStandingOnGround),
     PL_SCRIPT_FUNCTION_PROPERTY(IsSlidingOnGround),
     PL_SCRIPT_FUNCTION_PROPERTY(IsInAir),
@@ -193,6 +206,7 @@ void plJoltDefaultCharacterComponent::ResetInternalState()
 
   m_fNextCylinderHeight = m_fCylinderHeightStand;
   m_fCurrentCylinderHeight = m_fNextCylinderHeight;
+  m_bLaunchPending = false;
 
   m_vVelocityLateral.SetZero();
   m_fVelocityUp = 0;
@@ -252,6 +266,25 @@ void plJoltDefaultCharacterComponent::Jump()
   m_uiInputJumpBit = 1;
 }
 
+void plJoltDefaultCharacterComponent::LaunchCharacter(const plVec3& vVelocity, bool bOverrideXY, bool bOverrideZ)
+{
+  // two launches before one update add up, as they do in a single frame of play
+  if (m_bLaunchPending)
+  {
+    m_vLaunchVelocity.x = bOverrideXY ? vVelocity.x : m_vLaunchVelocity.x + vVelocity.x;
+    m_vLaunchVelocity.y = bOverrideXY ? vVelocity.y : m_vLaunchVelocity.y + vVelocity.y;
+    m_vLaunchVelocity.z = bOverrideZ ? vVelocity.z : m_vLaunchVelocity.z + vVelocity.z;
+    m_bLaunchOverrideXY = m_bLaunchOverrideXY || bOverrideXY;
+    m_bLaunchOverrideZ = m_bLaunchOverrideZ || bOverrideZ;
+    return;
+  }
+
+  m_vLaunchVelocity = vVelocity;
+  m_bLaunchOverrideXY = bOverrideXY;
+  m_bLaunchOverrideZ = bOverrideZ;
+  m_bLaunchPending = true;
+}
+
 void plJoltDefaultCharacterComponent::Run()
 {
   m_uiInputRunBit = 1;
@@ -274,6 +307,104 @@ void plJoltDefaultCharacterComponent::Move(float fForward, float fRight)
 void plJoltDefaultCharacterComponent::RotateZ(float fAmount)
 {
   m_InputRotateZ += m_RotateSpeed * fAmount;
+}
+
+void plJoltDefaultCharacterComponent::AddMovementInput(const plVec3& vWorldDirection, float fScale)
+{
+  const plVec3 vLocal = GetOwner()->GetGlobalRotation().GetInverse() * (vWorldDirection * fScale);
+
+  m_vInputDirection += plVec2(vLocal.x, vLocal.y);
+
+  if (m_vInputDirection.GetLengthSquared() > 1.0f)
+  {
+    m_vInputDirection.Normalize();
+  }
+}
+
+void plJoltDefaultCharacterComponent::AddYawInput(float fDegrees)
+{
+  // Look deltas are already in degrees. Camera and animation can sample the transform
+  // on frames without a physics step. Leave speed-based turns and root motion queued.
+  if (!GetExternallyDriven() && fDegrees != 0.0f)
+  {
+    const plQuat qYaw = plQuat::MakeFromAxisAndAngle(plVec3::MakeAxisZ(), plAngle::MakeFromDegree(fDegrees));
+    GetOwner()->SetGlobalRotation(qYaw * GetOwner()->GetGlobalRotation());
+  }
+}
+
+void plJoltDefaultCharacterComponent::AddPitchInput(float fDegrees)
+{
+  if (!GetExternallyDriven() && !m_hHeadObject.IsInvalidated() && fDegrees != 0.0f)
+    SetHeadPitch(m_fHeadPitch + fDegrees);
+}
+
+void plJoltDefaultCharacterComponent::SetHeadPitch(float fDegrees)
+{
+  const float fMax = m_MaxHeadPitch.GetDegree();
+  m_fHeadPitch = plMath::Clamp(fDegrees, -fMax, fMax);
+
+  plGameObject* pHeadObject = nullptr;
+  if (!m_hHeadObject.IsInvalidated() && GetWorld()->TryGetObject(m_hHeadObject, pHeadObject))
+  {
+    const plQuat qPitch = plQuat::MakeFromAxisAndAngle(plVec3(0, -1, 0), plAngle::MakeFromDegree(m_fHeadPitch));
+    pHeadObject->SetLocalRotation(qPitch * m_qHeadBaseRotation);
+  }
+}
+
+void plJoltDefaultCharacterComponent::SetWalkSpeed(float fSpeed)
+{
+  m_fWalkSpeedStanding = plMath::Max(0.0f, fSpeed);
+}
+
+void plJoltDefaultCharacterComponent::StopMovement()
+{
+  m_vVelocityLateral.SetZero();
+  m_fVelocityUp = 0.0f;
+  m_vInputDirection.SetZero();
+  m_vLastMovementInput.SetZero();
+  m_bLaunchPending = false;
+  m_vLaunchVelocity.SetZero();
+  if (JPH::CharacterVirtual* pChar = GetJoltCharacter())
+  {
+    pChar->SetLinearVelocity(JPH::Vec3::sZero());
+  }
+}
+
+void plJoltDefaultCharacterComponent::SetMovementEnabled(bool bEnabled)
+{
+  if (!bEnabled)
+  {
+    StopMovement();
+  }
+  SetExternallyDriven(!bEnabled);
+}
+
+void plJoltDefaultCharacterComponent::FacePoint(const plVec3& vTargetPos, float fMaxTurnDeg)
+{
+  plVec3 vDir = vTargetPos - GetOwner()->GetGlobalPosition();
+  vDir.z = 0.0f;
+  if (vDir.NormalizeIfNotZero().Failed())
+    return;
+
+  plVec3 vFwd = GetOwner()->GetGlobalDirForwards();
+  vFwd.z = 0.0f;
+  if (vFwd.NormalizeIfNotZero().Failed())
+    return;
+
+  const float fDesiredYaw = plMath::ATan2(vDir.y, vDir.x).GetDegree();
+  const float fCurrentYaw = plMath::ATan2(vFwd.y, vFwd.x).GetDegree();
+  float fDelta = fDesiredYaw - fCurrentYaw;
+  while (fDelta > 180.0f)
+    fDelta -= 360.0f;
+  while (fDelta < -180.0f)
+    fDelta += 360.0f;
+
+  if (fMaxTurnDeg > 0.0f)
+  {
+    fDelta = plMath::Clamp(fDelta, -fMaxTurnDeg, fMaxTurnDeg);
+  }
+
+  AddYawInput(fDelta);
 }
 
 void plJoltDefaultCharacterComponent::TeleportCharacter(const plVec3& vGlobalFootPosition)
@@ -347,6 +478,8 @@ void plJoltDefaultCharacterComponent::OnSimulationStarted()
   {
     m_fHeadHeightOffset = pHeadObject->GetLocalPosition().z;
     m_fHeadTargetHeight = m_fHeadHeightOffset;
+    m_qHeadBaseRotation = pHeadObject->GetLocalRotation();
+    m_fHeadPitch = 0.0f;
   }
 }
 
@@ -687,6 +820,13 @@ void plJoltDefaultCharacterComponent::UpdateCharacter()
     cfg.m_fMaxStepDown = 0;
   }
 
+  if (m_bLaunchPending)
+  {
+    m_fVelocityUp = m_bLaunchOverrideZ ? m_vLaunchVelocity.z : m_fVelocityUp + m_vLaunchVelocity.z;
+    cfg.m_fMaxStepUp = 0;
+    cfg.m_fMaxStepDown = 0;
+  }
+
   plVec3 vGroundVelocity = plVec3::MakeZero();
 
   ContactPoint groundContact;
@@ -712,6 +852,13 @@ void plJoltDefaultCharacterComponent::UpdateCharacter()
   if (bWasOnGround)
   {
     m_vVelocityLateral.SetZero();
+  }
+
+  if (m_bLaunchPending)
+  {
+    const plVec2 vLaunchLateral(m_vLaunchVelocity.x, m_vLaunchVelocity.y);
+    m_vVelocityLateral = m_bLaunchOverrideXY ? vLaunchLateral : m_vVelocityLateral + vLaunchLateral;
+    m_bLaunchPending = false;
   }
 
   // AIR: apply 'drag' to the lateral velocity
@@ -770,7 +917,18 @@ void plJoltDefaultCharacterComponent::UpdateCharacter()
 
   DebugVisualizations();
 
+  // the input is cleared for the next update; what it was stays readable until then
+  m_vLastMovementInput = GetOwner()->GetGlobalRotation() * m_vInputDirection.GetAsVec3(0);
+
   ResetInputState();
+}
+
+plVec3 plJoltDefaultCharacterComponent::GetVelocity() const
+{
+  if (GetJoltCharacter() == nullptr)
+    return plVec3::MakeZero();
+
+  return plJoltConversionUtils::ToVec3(GetJoltCharacter()->GetLinearVelocity());
 }
 
 
