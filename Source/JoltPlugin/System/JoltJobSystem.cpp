@@ -83,7 +83,7 @@ void plJoltJobSystem::QueueJobs(Job** pJob, plUInt32 uiNum_Jobs)
   if (uiNum_Jobs == 0)
     return;
 
-  // One batch, so the engine wakes the workers once for all of them instead of once per job.
+  // One batch: the engine wakes workers once after the first 16 jobs and once for the rest, instead of once per job.
   plHybridArray<Plasma::Job*, 64> engineJobs;
   engineJobs.SetCountUninitialized(uiNum_Jobs);
 
