@@ -20,6 +20,9 @@ public:
   virtual void FreeJob(Job* pJob) override;
 
 private:
+  /// Wraps a Jolt job in an engine job that runs and releases it. The caller has counted it in pCounter.
+  static Plasma::Job* MakeEngineJob(Job* pJob, Plasma::JobCounter* pCounter);
+
   class CustomJob : public JPH::JobSystem::Job
   {
   public:
