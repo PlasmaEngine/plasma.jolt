@@ -54,25 +54,44 @@ void plJoltJobSystem::FreeJob(Job* pJob)
   m_Jobs.DestructObject(static_cast<CustomJob*>(pJob));
 }
 
+Plasma::Job* plJoltJobSystem::MakeEngineJob(Job* pJob, Plasma::JobCounter* pCounter)
+{
+  pJob->AddRef();
+
+  Plasma::Job* pEngineJob = Plasma::JobSystem::AllocateJob();
+  new (pEngineJob->payload) Job*(pJob);
+  pEngineJob->fn = [](Plasma::Job& job, plUInt32)
+  {
+    Job* pMyJob = job.PayloadAs<Job*>();
+    pMyJob->Execute();
+    pMyJob->Release();
+  };
+  pEngineJob->counter = pCounter;
+  pEngineJob->lane = static_cast<plUInt16>(Plasma::JobLane::Worker);
+  pEngineJob->flags = Plasma::JobFlags::Leaf;
+  return pEngineJob;
+}
+
 void plJoltJobSystem::QueueJob(Job* pJob)
 {
-  auto* pMyJob = static_cast<CustomJob*>(pJob);
-  pMyJob->AddRef();
-
   m_Outstanding.Add(1);
-  Plasma::JobSystem::DispatchLambda(
-    [pMyJob]()
-    {
-      pMyJob->Execute();
-      pMyJob->Release();
-    },
-    &m_Outstanding, Plasma::JobLane::Worker, Plasma::JobFlags::Leaf);
+  Plasma::JobSystem::Submit(MakeEngineJob(pJob, &m_Outstanding));
 }
 
 void plJoltJobSystem::QueueJobs(Job** pJob, plUInt32 uiNum_Jobs)
 {
+  if (uiNum_Jobs == 0)
+    return;
+
+  // One batch, so the engine wakes the workers once for all of them instead of once per job.
+  plHybridArray<Plasma::Job*, 64> engineJobs;
+  engineJobs.SetCountUninitialized(uiNum_Jobs);
+
+  m_Outstanding.Add(static_cast<plInt32>(uiNum_Jobs));
   for (plUInt32 i = 0; i < uiNum_Jobs; ++i)
   {
-    QueueJob(pJob[i]);
+    engineJobs[i] = MakeEngineJob(pJob[i], &m_Outstanding);
   }
+
+  Plasma::JobSystem::SubmitBatch(engineJobs.GetData(), uiNum_Jobs);
 }
