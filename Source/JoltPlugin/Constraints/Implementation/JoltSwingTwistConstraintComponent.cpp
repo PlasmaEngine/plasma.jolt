@@ -7,7 +7,7 @@
 #include <JoltPlugin/System/JoltWorldModule.h>
 
 // clang-format off
-PL_BEGIN_COMPONENT_TYPE(plJoltSwingTwistConstraintComponent, 1, plComponentMode::Static)
+PL_BEGIN_COMPONENT_TYPE(plJoltSwingTwistConstraintComponent, 2, plComponentMode::Static)
 {
   PL_BEGIN_PROPERTIES
   {
@@ -18,6 +18,9 @@ PL_BEGIN_COMPONENT_TYPE(plJoltSwingTwistConstraintComponent, 1, plComponentMode:
 
     PL_ACCESSOR_PROPERTY("LowerTwistLimit", GetLowerTwistLimit, SetLowerTwistLimit)->AddAttributes(new plClampValueAttribute(plAngle::MakeFromDegree(5), plAngle::MakeFromDegree(175)), new plDefaultValueAttribute(plAngle::MakeFromDegree(90))),
     PL_ACCESSOR_PROPERTY("UpperTwistLimit", GetUpperTwistLimit, SetUpperTwistLimit)->AddAttributes(new plClampValueAttribute(plAngle::MakeFromDegree(5), plAngle::MakeFromDegree(175)), new plDefaultValueAttribute(plAngle::MakeFromDegree(90))),
+
+    PL_ACCESSOR_PROPERTY("SpringFrequency", GetSpringFrequency, SetSpringFrequency)->AddAttributes(new plClampValueAttribute(0.0f, plVariant()), new plDefaultValueAttribute(0.0f)),
+    PL_ACCESSOR_PROPERTY("SpringDamping", GetSpringDamping, SetSpringDamping)->AddAttributes(new plClampValueAttribute(0.0f, plVariant()), new plDefaultValueAttribute(0.5f)),
 
     //PL_ENUM_ACCESSOR_PROPERTY("TwistDriveMode", plJoltConstraintDriveMode, GetTwistDriveMode, SetTwistDriveMode),
     //PL_ACCESSOR_PROPERTY("TwistDriveTargetValue", GetTwistDriveTargetValue, SetTwistDriveTargetValue),
@@ -49,16 +52,14 @@ void plJoltSwingTwistConstraintComponent::SerializeComponent(plWorldWriter& inou
   s << m_UpperTwistLimit;
 
   s << m_fFriction;
-
-  // s << m_TwistDriveMode;
-  // s << m_TwistDriveTargetValue;
-  // s << m_fTwistDriveStrength;
+  s << m_fSpringFrequency;
+  s << m_fSpringDamping;
 }
 
 void plJoltSwingTwistConstraintComponent::DeserializeComponent(plWorldReader& inout_stream)
 {
   SUPER::DeserializeComponent(inout_stream);
-  // const plUInt32 uiVersion = inout_stream.GetComponentTypeVersion(GetStaticRTTI());
+  const plUInt32 uiVersion = inout_stream.GetComponentTypeVersion(GetStaticRTTI());
 
   auto& s = inout_stream.GetStream();
 
@@ -70,9 +71,11 @@ void plJoltSwingTwistConstraintComponent::DeserializeComponent(plWorldReader& in
 
   s >> m_fFriction;
 
-  // s >> m_TwistDriveMode;
-  // s >> m_TwistDriveTargetValue;
-  // s >> m_fTwistDriveStrength;
+  if (uiVersion >= 2)
+  {
+    s >> m_fSpringFrequency;
+    s >> m_fSpringDamping;
+  }
 }
 
 void plJoltSwingTwistConstraintComponent::CreateContstraintType(JPH::Body* pBody0, JPH::Body* pBody1)
@@ -95,7 +98,21 @@ void plJoltSwingTwistConstraintComponent::CreateContstraintType(JPH::Body* pBody
   opt.mPlaneAxis1 = inv1.Multiply3x3(plJoltConversionUtils::ToVec3(m_LocalFrameA.m_qRotation * plVec3::MakeAxisY()));
   opt.mPlaneAxis2 = inv2.Multiply3x3(plJoltConversionUtils::ToVec3(m_LocalFrameB.m_qRotation * plVec3::MakeAxisY()));
 
+  if (m_fSpringFrequency > 0.0f)
+  {
+    opt.mSwingMotorSettings = JPH::MotorSettings(m_fSpringFrequency, m_fSpringDamping);
+    opt.mTwistMotorSettings = JPH::MotorSettings(m_fSpringFrequency, m_fSpringDamping);
+  }
+
   m_pConstraint = opt.Create(*pBody0, *pBody1);
+
+  if (m_fSpringFrequency > 0.0f)
+  {
+    auto pConstraint = static_cast<JPH::SwingTwistConstraint*>(m_pConstraint);
+    pConstraint->SetSwingMotorState(JPH::EMotorState::Position);
+    pConstraint->SetTwistMotorState(JPH::EMotorState::Position);
+    pConstraint->SetTargetOrientationCS(JPH::Quat::sIdentity());
+  }
 }
 
 void plJoltSwingTwistConstraintComponent::ApplySettings()
@@ -109,6 +126,20 @@ void plJoltSwingTwistConstraintComponent::ApplySettings()
   pConstraint->SetNormalHalfConeAngle(m_SwingLimitZ.GetRadian() * 0.5f);
   pConstraint->SetTwistMinAngle(-m_LowerTwistLimit.GetRadian());
   pConstraint->SetTwistMaxAngle(m_UpperTwistLimit.GetRadian());
+
+  if (m_fSpringFrequency > 0.0f)
+  {
+    pConstraint->GetSwingMotorSettings().mSpringSettings = JPH::SpringSettings(JPH::ESpringMode::FrequencyAndDamping, m_fSpringFrequency, m_fSpringDamping);
+    pConstraint->GetTwistMotorSettings().mSpringSettings = JPH::SpringSettings(JPH::ESpringMode::FrequencyAndDamping, m_fSpringFrequency, m_fSpringDamping);
+    pConstraint->SetSwingMotorState(JPH::EMotorState::Position);
+    pConstraint->SetTwistMotorState(JPH::EMotorState::Position);
+    pConstraint->SetTargetOrientationCS(JPH::Quat::sIdentity());
+  }
+  else
+  {
+    pConstraint->SetSwingMotorState(JPH::EMotorState::Off);
+    pConstraint->SetTwistMotorState(JPH::EMotorState::Off);
+  }
 
   // drive
   //{
@@ -198,6 +229,18 @@ void plJoltSwingTwistConstraintComponent::SetLowerTwistLimit(plAngle f)
 void plJoltSwingTwistConstraintComponent::SetUpperTwistLimit(plAngle f)
 {
   m_UpperTwistLimit = f;
+  QueueApplySettings();
+}
+
+void plJoltSwingTwistConstraintComponent::SetSpringFrequency(float f)
+{
+  m_fSpringFrequency = plMath::Max(0.0f, f);
+  QueueApplySettings();
+}
+
+void plJoltSwingTwistConstraintComponent::SetSpringDamping(float f)
+{
+  m_fSpringDamping = plMath::Max(0.0f, f);
   QueueApplySettings();
 }
 

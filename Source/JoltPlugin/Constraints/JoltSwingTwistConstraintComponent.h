@@ -55,6 +55,14 @@ public:
   void SetUpperTwistLimit(plAngle f);                              // [ property ]
   plAngle GetUpperTwistLimit() const { return m_UpperTwistLimit; } // [ property ]
 
+  /// \brief Angular return-to-rest spring frequency (Hz). Zero disables the spring motor.
+  void SetSpringFrequency(float f);                                // [ property ]
+  float GetSpringFrequency() const { return m_fSpringFrequency; }  // [ property ]
+
+  /// \brief Angular return-to-rest spring damping ratio (0 = undamped, 1 = critically damped).
+  void SetSpringDamping(float f);                                  // [ property ]
+  float GetSpringDamping() const { return m_fSpringDamping; }      // [ property ]
+
   // void SetTwistDriveMode(plJoltConstraintDriveMode::Enum mode);                          // [ property ]
   // plJoltConstraintDriveMode::Enum GetTwistDriveMode() const { return m_TwistDriveMode; } // [ property ]
 
@@ -72,6 +80,9 @@ protected:
 
   plAngle m_LowerTwistLimit = plAngle::MakeFromDegree(90);
   plAngle m_UpperTwistLimit = plAngle::MakeFromDegree(90);
+
+  float m_fSpringFrequency = 0.0f;
+  float m_fSpringDamping = 0.5f;
 
   // not sure whether these are useful
   // maybe just expose an 'untwist' feature, with strength/frequency and drive to position 0 ?
