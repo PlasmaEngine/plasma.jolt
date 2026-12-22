@@ -1,4 +1,8 @@
 #include "JoltTestSupport.h"
+#include <Foundation/IO/OSFile.h>
+#include <Foundation/Profiling/Profiling.h>
+#include <Foundation/Threading/ThreadUtils.h>
+#include <Foundation/Utilities/CommandLineUtils.h>
 
 using namespace JoltTest;
 
@@ -162,6 +166,47 @@ static void TestQueriesFollowDynamicBodies()
 }
 
 PL_CREATE_SIMPLE_TEST_GROUP(JoltQueries);
+
+PL_CREATE_SIMPLE_TEST(JoltQueries, ProfileWork)
+{
+  const auto port = plCommandLineUtils::GetGlobalInstance()->GetIntOption("-ProfileWorkPort", 0);
+  if (!PL_TEST_BOOL(port == 0 || (port >= 24000 && port < 43000)))
+  {
+    return;
+  }
+
+  plStringBuilder path = plTestFramework::GetInstance()->GetAbsOutputPath();
+  path.AppendPath("JoltWork.plprof");
+  if (port && !PL_TEST_BOOL(!plOSFile::ExistsFile(path)))
+  {
+    return;
+  }
+
+  QueryScene scene;
+  plProfilingSystem::SessionDesc desc;
+  desc.m_sAppName = "Solver work";
+  desc.m_uiListenPort = static_cast<plUInt16>(port);
+  if (port)
+  {
+    desc.m_sCaptureFile = path;
+  }
+  if (!PL_TEST_BOOL(plProfilingSystem::StartSession(desc).Succeeded()))
+  {
+    return;
+  }
+
+  const plUInt32 uiFrames = port ? 420 : 3;
+  for (plUInt32 i = 0; i < uiFrames; ++i)
+  {
+    scene.m_World.Step(1);
+    if (port)
+    {
+      plThreadUtils::Sleep(plTime::MakeFromMilliseconds(50));
+    }
+    plProfilingSystem::StartNewFrame();
+  }
+  plProfilingSystem::StopSession();
+}
 
 PL_CREATE_SIMPLE_TEST(JoltQueries, Raycast)
 {
