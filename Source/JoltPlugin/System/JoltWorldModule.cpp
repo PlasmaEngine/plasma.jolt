@@ -871,6 +871,27 @@ void plJoltWorldModule::FetchResults(const plWorldModule::UpdateContext& context
     {
       plJoltFrameMetrics::Submit(handle, *m_pSystem);
     }
+
+    static const bool bWork = plCommandLineUtils::GetGlobalInstance()->GetBoolOption("-Profiler.PhysicsWork", false);
+    if (bWork)
+    {
+      static thread_local plFrameMetricBinding work;
+      if (const auto handle = work.Resolve(plJoltFrameMetrics::RegisterWork))
+      {
+        plTime simulated = plTime::MakeZero();
+        for (const auto step : m_UpdateSteps)
+        {
+          simulated += step;
+        }
+
+        // The solver has joined. Count pending gameplay messages, not contact pairs.
+        const auto* listener = reinterpret_cast<const plJoltContactListener*>(m_pContactListener);
+        const float values[] = {
+          static_cast<float>(m_UpdateSteps.GetCount()), static_cast<float>(simulated.GetMilliseconds()),
+          listener ? static_cast<float>(listener->m_ContactMessages.GetCount()) : 0.0f};
+        plFrameMetrics::Snapshot(handle, values);
+      }
+    }
   }
 #endif
 

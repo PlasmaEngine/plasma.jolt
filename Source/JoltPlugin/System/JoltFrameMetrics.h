@@ -7,6 +7,18 @@
 /// Opt in once per session. Submit from one selected source on the frame thread.
 struct plJoltFrameMetrics
 {
+  static plUInt64 RegisterWork()
+  {
+    using Unit = plFrameMetrics::Unit;
+    using View = plFrameMetrics::View;
+    static const char* const rows[] = {"Selected world"};
+    static const plFrameMetrics::Column columns[] = {
+      {"Steps", Unit::Count, View::Chart},
+      {"Simulated time", Unit::Milliseconds, View::Chart},
+      {"Queued contact messages", Unit::Count, View::Chart}};
+    return plFrameMetrics::Register("plasma.jolt.work", 1, "Solver work per fetch", "Scope", rows, columns, false);
+  }
+
   static plUInt64 Register()
   {
     using Unit = plFrameMetrics::Unit;
