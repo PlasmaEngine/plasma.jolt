@@ -1,4 +1,6 @@
+#include <Foundation/Utilities/CommandLineUtils.h>
 #include <JoltPlugin/JoltPluginPCH.h>
+#include <JoltPlugin/System/JoltFrameMetrics.h>
 
 #include <Core/Physics/SurfaceResource.h>
 #include <Foundation/IO/OSFile.h>
@@ -859,6 +861,18 @@ void plJoltWorldModule::FetchResults(const plWorldModule::UpdateContext& context
     }
     m_bSimulateTaskStarted = false;
   }
+
+#if PL_ENABLED(PL_COMPILE_FOR_DEVELOPMENT)
+  static const plString sWorld = plCommandLineUtils::GetGlobalInstance()->GetStringOption("-Profiler.PhysicsWorld");
+  if (!sWorld.IsEmpty() && GetWorld()->GetName() == sWorld)
+  {
+    static thread_local plFrameMetricBinding bodies;
+    if (const auto handle = bodies.Resolve(plJoltFrameMetrics::Register))
+    {
+      plJoltFrameMetrics::Submit(handle, *m_pSystem);
+    }
+  }
+#endif
 
 #ifdef JPH_DEBUG_RENDERER
   if (cvar_JoltDebugDrawConstraints)
