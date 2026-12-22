@@ -103,17 +103,18 @@ public:
   JPH::PhysicsSystem* m_pSystem = nullptr;
   plJoltDefaultCharacterComponent* m_pCharacter = nullptr;
 
-  virtual void OnContactAdded(const JPH::CharacterVirtual* pCharacter, const JPH::BodyID& bodyID2, const JPH::SubShapeID& subShapeID2, JPH::RVec3Arg contactPosition, JPH::Vec3Arg contactNormal, JPH::CharacterContactSettings& ref_settings) override
+  virtual void OnContactAdded(const JPH::CharacterVirtual* pCharacter, const JPH::CharacterContact& contact, JPH::CharacterContactSettings& ref_settings) override
   {
-    JPH::BodyLockRead lock(m_pSystem->GetBodyLockInterface(), bodyID2);
+    JPH::BodyLockRead lock(m_pSystem->GetBodyLockInterface(), contact.mBodyB);
     if (lock.Succeeded())
     {
       if (plComponent* pComponent = plJoltUserData::GetComponent(reinterpret_cast<const void*>(lock.GetBody().GetUserData())))
       {
         plMsgPhysicCharacterContact msg;
         msg.m_hCharacter = m_pCharacter->GetHandle();
-        msg.m_vGlobalPosition = plJoltConversionUtils::ToVec3(contactPosition);
-        msg.m_vNormal = plJoltConversionUtils::ToVec3(contactNormal);
+        msg.m_vGlobalPosition = plJoltConversionUtils::ToVec3(contact.mPosition);
+        // Jolt 5.6 stores the normal towards the character. The message points towards the contacted body.
+        msg.m_vNormal = plJoltConversionUtils::ToVec3(-contact.mContactNormal);
         msg.m_vCharacterVelocity = plJoltConversionUtils::ToVec3(pCharacter->GetLinearVelocity());
         msg.m_fImpact = plMath::Abs(msg.m_vNormal.Dot(msg.m_vCharacterVelocity));
 
@@ -121,7 +122,7 @@ public:
       }
     }
 
-    JPH::CharacterContactListener::OnContactAdded(pCharacter, bodyID2, subShapeID2, contactPosition, contactNormal, ref_settings);
+    JPH::CharacterContactListener::OnContactAdded(pCharacter, contact, ref_settings);
   }
 };
 
