@@ -1,7 +1,14 @@
 #include <JoltPlugin/JoltPluginPCH.h>
 
+#include <Foundation/Profiling/Profiling.h>
 #include <Foundation/Threading/ThreadUtils.h>
 #include <JoltPlugin/System/JoltJobSystem.h>
+
+void plJoltJobSystem::CustomJob::Run()
+{
+  PL_PROFILE_SCOPE(m_szName);
+  m_Function();
+}
 
 plJoltJobSystem::plJoltJobSystem(plUInt32 uiMaxJobs, plUInt32 uiMaxBarriers)
 {

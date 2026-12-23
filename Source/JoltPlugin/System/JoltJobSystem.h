@@ -27,11 +27,23 @@ private:
   {
   public:
     CustomJob(const char* szJobName, JPH::ColorArg color, JPH::JobSystem* pJobSystem, const JobFunction& jobFunction, plUInt32 uiNumDependencies)
-      : Job(szJobName, color, pJobSystem, jobFunction, uiNumDependencies)
+      : Job(
+          szJobName, color, pJobSystem, [this]()
+          { Run(); },
+          uiNumDependencies)
+      , m_szName(szJobName)
+      , m_Function(jobFunction)
     {
     }
 
     plUInt32 m_uiJobIndex = plInvalidIndex;
+
+  private:
+    /// Runs the job's function in a profiling scope with the job's name.
+    void Run();
+
+    const char* m_szName; ///< Jolt passes string literals.
+    JobFunction m_Function;
   };
 
   using AvailableJobs = JPH::FixedSizeFreeList<CustomJob>;
