@@ -73,6 +73,7 @@ void plJoltActorComponent::OnSimulationStarted()
 
     plJoltWorldModule* pModule = GetWorld()->GetOrCreateModule<plJoltWorldModule>();
     m_uiObjectFilterID = pModule->CreateObjectFilterID();
+    m_bOwnsObjectFilterID = true;
   }
 }
 
@@ -111,7 +112,12 @@ void plJoltActorComponent::OnDeactivated()
       pModule->ReleaseUserData(uiUserData);
     m_ShapeUserData.Clear();
     pModule->DeallocateUserData(m_uiUserDataIndex);
-    pModule->DeleteObjectFilterID(m_uiObjectFilterID);
+
+    if (m_bOwnsObjectFilterID)
+    {
+      pModule->DeleteObjectFilterID(m_uiObjectFilterID);
+      m_bOwnsObjectFilterID = false;
+    }
   }
 
   SUPER::OnDeactivated();
@@ -254,6 +260,7 @@ void plJoltActorComponent::SetInitialObjectFilterID(plUInt32 uiObjectFilterID)
 {
   PL_ASSERT_DEBUG(!IsActiveAndSimulating(), "The object filter ID can't be changed after simulation has started.");
   m_uiObjectFilterID = uiObjectFilterID;
+  m_bOwnsObjectFilterID = false;
 }
 
 

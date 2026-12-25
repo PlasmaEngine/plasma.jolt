@@ -4,6 +4,7 @@
 #include <Core/World/ComponentManager.h>
 #include <Foundation/Math/Declarations.h>
 #include <JoltPlugin/JoltPluginDLL.h>
+#include <JoltPlugin/Utilities/JoltSeveredJoints.h>
 #include <RendererCore/AnimationSystem/Declarations.h>
 
 class plJoltUserData;
@@ -18,9 +19,11 @@ struct plSkeletonResourceGeometry;
 
 namespace JPH
 {
+  class PhysicsSystem;
   class Ragdoll;
   class RagdollSettings;
   class Shape;
+  class SkeletonPose;
 } // namespace JPH
 
 using plSkeletonResourceHandle = plTypedResourceHandle<class plSkeletonResource>;
@@ -35,6 +38,9 @@ public:
   virtual void Initialize() override;
 
   void DriveAnimatedRagdolls(plTime deltaTime);
+
+  /// \brief Rebuilds the running ragdolls whose severed joints changed. Must not be called while the simulation steps.
+  void ApplySeveredJoints();
 
 private:
   friend class plJoltWorldModule;
@@ -191,6 +197,40 @@ public:
   /// one can separate limbs by setting their joint to 'none'.
   void SetJointTypeOverride(plStringView sJointName, plEnum<plSkeletonJointType> overrideType);
 
+  /// \brief Uses the shapes and joint limits of this skeleton instead of those of the animated mesh's skeleton.
+  ///
+  /// It must have the same joints as the mesh's skeleton, for example one from plJoltSkeletonFitter.
+  /// Has to be called before the ragdoll starts. The skeleton is not serialized.
+  void SetSkeleton(const plSkeletonResourceHandle& hSkeleton);
+
+  /// \brief Replaces the list of joints at which the character lost a limb. Everything below such a joint is gone as well.
+  ///
+  /// This can be called at any time, also before the component is active. A ragdoll that starts afterwards has no bodies for these limbs.
+  /// A running ragdoll loses them just before the next simulation step, and the remaining bodies keep their pose and velocity.
+  /// The poses the ragdoll sends still contain all joints, the severed ones follow their parent rigidly.
+  ///
+  /// The list is kept when the component is deactivated and activated again.
+  void SetSeveredJoints(plArrayPtr<const plHashedString> joints);
+  plArrayPtr<const plHashedString> GetSeveredJoints() const { return m_SeveredJoints.GetJoints(); }
+
+  /// \brief Adds one joint to the severed joints. See SetSeveredJoints().
+  void SeverJoint(const plHashedString& sJointName); // [ scriptable ]
+
+  /// \brief Gives the character all its limbs back. A running ragdoll creates the missing bodies in the pose they were last sent in.
+  void ClearSeveredJoints(); // [ scriptable ]
+
+  /// \brief Whether the joint itself or any joint above it is severed.
+  bool IsJointSevered(const plHashedString& sJointName) const; // [ scriptable ]
+
+  /// \brief Retrieves the velocity of the body that moves the joint, which is the body of a parent joint, if the joint has none itself.
+  ///
+  /// A limb that was severed since the last simulation step still has its body, so this can be used to start a loose limb with the same motion.
+  /// Fails when the ragdoll isn't running or the joint is unknown.
+  plResult GetJointVelocity(const plHashedString& sJointName, plVec3& out_vLinear, plVec3& out_vAngular) const;
+
+  /// \brief The velocity of the center of mass of all limbs together. Zero when the ragdoll isn't running.
+  plVec3 GetBodyVelocity() const;
+
   void OnAnimationPoseUpdated(plMsgAnimationPoseUpdated& ref_msg);          // [ msg handler ]
   void OnRetrieveBoneState(plMsgRetrieveBoneState& ref_msg) const;          // [ msg handler ]
   void OnMsgAnimationPoseGeneration(plMsgInjectPoseCommands& ref_msg); // [ msg handler ]
@@ -283,4 +323,25 @@ protected:
 
   void SetupLimbJoints(const plSkeletonResource* pSkeleton, JPH::RagdollSettings* pRagdollSettings);
   void CreateLimbJoint(const plSkeletonJoint& thisJoint, void* pParentBodyDesc, void* pThisBodyDesc);
+
+  //////////////////////////////////////////////////////////////////////////
+
+  struct LivingLimb;
+  struct LivingLimbs;
+
+  void Reflection_SetSeveredJoints(const plVariantArray& joints); // [ scriptable ]
+
+  void RebuildLimbs();
+  void CaptureLivingLimbs(LivingLimbs& out_limbs) const;
+  const LivingLimb* FindLivingLimb(plUInt32 uiJoint) const;
+  bool StartNewLimbs(JPH::RagdollSettings* pRagdollSettings) const;
+  bool HasSameJoints(const plSkeleton& skeleton) const;
+
+  plJoltSeveredJoints m_SeveredJoints;
+
+  /// The severed joints changed and the running ragdoll doesn't reflect that yet.
+  bool m_bRebuildLimbs = false;
+
+  /// Only set while a running ragdoll gets rebuilt: the bodies that stay.
+  const LivingLimbs* m_pLivingLimbs = nullptr;
 };

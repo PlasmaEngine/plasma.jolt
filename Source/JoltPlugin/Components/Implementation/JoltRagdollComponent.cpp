@@ -5,6 +5,7 @@
 #include <Core/WorldSerializer/WorldReader.h>
 #include <Core/WorldSerializer/WorldWriter.h>
 #include <GameEngine/Animation/Skeletal/AnimatedMeshComponent.h>
+#include <GameEngine/Animation/Skeletal/LodAnimatedMeshComponent.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
@@ -46,7 +47,7 @@ PL_END_STATIC_REFLECTED_ENUM;
 // clang-format on
 
 // clang-format off
-PL_BEGIN_COMPONENT_TYPE(plJoltRagdollComponent, 5, plComponentMode::Dynamic)
+PL_BEGIN_COMPONENT_TYPE(plJoltRagdollComponent, 6, plComponentMode::Dynamic)
 {
   PL_BEGIN_PROPERTIES
   {
@@ -86,6 +87,10 @@ PL_BEGIN_COMPONENT_TYPE(plJoltRagdollComponent, 5, plComponentMode::Dynamic)
     PL_SCRIPT_FUNCTION_PROPERTY(SetJointMotorStrength, In, "fStrength"),
     PL_SCRIPT_FUNCTION_PROPERTY(GetJointMotorStrength),
     PL_SCRIPT_FUNCTION_PROPERTY(FadeJointMotorStrength, In, "fTargetStrength", In, "tDuration"),
+    PL_SCRIPT_FUNCTION_PROPERTY(Reflection_SetSeveredJoints, In, "JointNames"),
+    PL_SCRIPT_FUNCTION_PROPERTY(SeverJoint, In, "sJointName"),
+    PL_SCRIPT_FUNCTION_PROPERTY(ClearSeveredJoints),
+    PL_SCRIPT_FUNCTION_PROPERTY(IsJointSevered, In, "sJointName"),
   }
   PL_END_FUNCTIONS;
 }
@@ -93,6 +98,68 @@ PL_END_ABSTRACT_COMPONENT_TYPE;
 // clang-format on
 
 PL_DEFINE_AS_POD_TYPE(JPH::Vec3);
+
+//////////////////////////////////////////////////////////////////////////
+
+/// The body of a running ragdoll and the joint that ties it to its parent.
+struct plJoltRagdollComponent::LivingLimb
+{
+  JPH::BodyCreationSettings m_Body;
+  JPH::Ref<JPH::ConstraintSettings> m_pJointToParent;
+};
+
+struct plJoltRagdollComponent::LivingLimbs
+{
+  plDynamicArray<Limb> m_JointToPart;
+  JPH::Array<LivingLimb> m_Parts;
+};
+
+/// Counts the joints that have a body of their own. The geometry is sorted by joint.
+static plUInt32 CountLimbs(const plSkeletonResourceDescriptor& desc, const plJoltSeveredJoints* pSeveredJoints)
+{
+  plUInt32 uiCount = 0;
+  plUInt16 uiLastJoint = plInvalidJointIndex;
+
+  for (const auto& geo : desc.m_Geometry)
+  {
+    if (geo.m_Type == plSkeletonJointGeometryType::None || geo.m_uiAttachedToJoint == uiLastJoint)
+      continue;
+
+    if (pSeveredJoints != nullptr && pSeveredJoints->IsSevered(desc.m_Skeleton, geo.m_uiAttachedToJoint))
+      continue;
+
+    uiLastJoint = geo.m_uiAttachedToJoint;
+    ++uiCount;
+  }
+
+  return uiCount;
+}
+
+static void MakePerpendicular(JPH::Vec3& ref_vMain, JPH::Vec3& ref_vSide)
+{
+  ref_vMain = ref_vMain.Normalized();
+  ref_vSide = (ref_vSide - ref_vMain * ref_vSide.Dot(ref_vMain)).Normalized();
+}
+
+/// Copies the joint between two limbs. Every copy adds a rounding error to the axes, which would grow from one lost limb to the next.
+static JPH::Ref<JPH::ConstraintSettings> CopyLimbJoint(const JPH::Constraint& joint)
+{
+  JPH::Ref<JPH::ConstraintSettings> pCopy = joint.GetConstraintSettings();
+
+  if (joint.GetSubType() == JPH::EConstraintSubType::SwingTwist)
+  {
+    auto* pSwingTwist = static_cast<JPH::SwingTwistConstraintSettings*>(pCopy.GetPtr());
+    MakePerpendicular(pSwingTwist->mTwistAxis1, pSwingTwist->mPlaneAxis1);
+    MakePerpendicular(pSwingTwist->mTwistAxis2, pSwingTwist->mPlaneAxis2);
+  }
+  else if (joint.GetSubType() == JPH::EConstraintSubType::Fixed)
+  {
+    auto* pFixed = static_cast<JPH::FixedConstraintSettings*>(pCopy.GetPtr());
+    MakePerpendicular(pFixed->mAxisX2, pFixed->mAxisY2);
+  }
+
+  return pCopy;
+}
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -156,6 +223,15 @@ void plJoltRagdollComponentManager::DriveAnimatedRagdolls(plTime deltaTime)
   }
 }
 
+void plJoltRagdollComponentManager::ApplySeveredJoints()
+{
+  for (auto it = GetComponents(0); it.IsValid(); it.Next())
+  {
+    if (it->m_bRebuildLimbs)
+      it->RebuildLimbs();
+  }
+}
+
 //////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////
@@ -181,6 +257,9 @@ void plJoltRagdollComponent::SerializeComponent(plWorldWriter& inout_stream) con
   s << (float)m_fWeightMass;
   s << m_fStiffnessFactor;
   s << m_AnimMode;
+
+  // version 6
+  m_SeveredJoints.Save(s);
 }
 
 void plJoltRagdollComponent::DeserializeComponent(plWorldReader& inout_stream)
@@ -217,6 +296,11 @@ void plJoltRagdollComponent::DeserializeComponent(plWorldReader& inout_stream)
   if (uiVersion >= 5)
   {
     s >> m_AnimMode;
+  }
+
+  if (uiVersion >= 6)
+  {
+    m_SeveredJoints.Load(s);
   }
 }
 
@@ -417,13 +501,20 @@ void plJoltRagdollComponent::CreateLimbsFromCurrentMeshPose()
     return;
 
   plAnimatedMeshComponent* pMesh = nullptr;
-  if (!GetOwner()->TryGetComponentOfBaseType<plAnimatedMeshComponent>(pMesh))
+  plLodAnimatedMeshComponent* pLodMesh = nullptr;
+  if (!GetOwner()->TryGetComponentOfBaseType(pMesh) && !GetOwner()->TryGetComponentOfBaseType(pLodMesh))
     return;
 
   plResourceLock<plSkeletonResource> pSkeleton(m_hSkeleton, plResourceAcquireMode::BlockTillLoaded_NeverFail);
 
-  plTransform tRoot;
-  pMesh->RetrievePose(m_CurrentLimbTransforms, tRoot, pSkeleton->GetDescriptor().m_Skeleton);
+  plTransform tRoot = plTransform::MakeIdentity();
+  if (pMesh != nullptr)
+    pMesh->RetrievePose(m_CurrentLimbTransforms, tRoot, pSkeleton->GetDescriptor().m_Skeleton);
+  else
+    pLodMesh->RetrievePose(m_CurrentLimbTransforms, tRoot, pSkeleton->GetDescriptor().m_Skeleton);
+
+  if (m_CurrentLimbTransforms.IsEmpty())
+    return;
 
   plMsgAnimationPoseUpdated msg;
   msg.m_pRootTransform = &tRoot;
@@ -436,6 +527,8 @@ void plJoltRagdollComponent::CreateLimbsFromCurrentMeshPose()
 void plJoltRagdollComponent::DestroyAllLimbs()
 {
   m_bPendingPose = false;
+  m_bRebuildLimbs = false;
+
   if (m_pRagdoll)
   {
     m_pRagdoll->RemoveFromPhysicsSystem();
@@ -577,6 +670,108 @@ void plJoltRagdollComponent::SetJointTypeOverride(plStringView sJointName, plEnu
   jo.m_JointType = type;
 }
 
+void plJoltRagdollComponent::SetSkeleton(const plSkeletonResourceHandle& hSkeleton)
+{
+  PL_ASSERT_DEV(!HasCreatedLimbs(), "The skeleton can't be changed while the ragdoll is running.");
+  m_hSkeleton = hSkeleton;
+}
+
+void plJoltRagdollComponent::SetSeveredJoints(plArrayPtr<const plHashedString> joints)
+{
+  if (m_SeveredJoints.Set(joints))
+    m_bRebuildLimbs = HasCreatedLimbs();
+}
+
+void plJoltRagdollComponent::Reflection_SetSeveredJoints(const plVariantArray& joints)
+{
+  if (m_SeveredJoints.Set(joints))
+    m_bRebuildLimbs = HasCreatedLimbs();
+}
+
+void plJoltRagdollComponent::SeverJoint(const plHashedString& sJointName)
+{
+  if (m_SeveredJoints.Add(sJointName))
+    m_bRebuildLimbs = HasCreatedLimbs();
+}
+
+void plJoltRagdollComponent::ClearSeveredJoints()
+{
+  if (m_SeveredJoints.Clear())
+    m_bRebuildLimbs = HasCreatedLimbs();
+}
+
+bool plJoltRagdollComponent::IsJointSevered(const plHashedString& sJointName) const
+{
+  if (m_SeveredJoints.IsEmpty())
+    return false;
+
+  plSkeletonResourceHandle hSkeleton = m_hSkeleton;
+
+  if (!hSkeleton.IsValid())
+  {
+    // the mesh only answers through a non-const message handler
+    plMsgQueryAnimationSkeleton msg;
+    const_cast<plGameObject*>(GetOwner())->SendMessage(msg);
+    hSkeleton = msg.m_hSkeleton;
+  }
+
+  if (!hSkeleton.IsValid())
+    return m_SeveredJoints.IsSevered(nullptr, sJointName);
+
+  plResourceLock<plSkeletonResource> pSkeleton(hSkeleton, plResourceAcquireMode::BlockTillLoaded);
+  return m_SeveredJoints.IsSevered(&pSkeleton->GetDescriptor().m_Skeleton, sJointName);
+}
+
+plResult plJoltRagdollComponent::GetJointVelocity(const plHashedString& sJointName, plVec3& out_vLinear, plVec3& out_vAngular) const
+{
+  out_vLinear.SetZero();
+  out_vAngular.SetZero();
+
+  if (!HasCreatedLimbs())
+    return PL_FAILURE;
+
+  plResourceLock<plSkeletonResource> pSkeleton(m_hSkeleton, plResourceAcquireMode::BlockTillLoaded);
+  const plSkeleton& skeleton = pSkeleton->GetDescriptor().m_Skeleton;
+
+  plUInt16 uiJoint = skeleton.FindJointByName(sJointName);
+  while (uiJoint != plInvalidJointIndex && m_Limbs[uiJoint].m_uiPartIndex == plInvalidJointIndex)
+  {
+    uiJoint = skeleton.GetJointByIndex(uiJoint).GetParentIndex();
+  }
+
+  if (uiJoint == plInvalidJointIndex)
+    return PL_FAILURE;
+
+  JPH::Vec3 vLinear, vAngular;
+  m_pJoltSystem->GetBodyInterface().GetLinearAndAngularVelocity(m_pRagdoll->GetBodyID(m_Limbs[uiJoint].m_uiPartIndex), vLinear, vAngular);
+
+  out_vLinear = plJoltConversionUtils::ToVec3(vLinear);
+  out_vAngular = plJoltConversionUtils::ToVec3(vAngular);
+  return PL_SUCCESS;
+}
+
+plVec3 plJoltRagdollComponent::GetBodyVelocity() const
+{
+  if (!HasCreatedLimbs())
+    return plVec3::MakeZero();
+
+  JPH::Vec3 vMomentum = JPH::Vec3::sZero();
+  float fMass = 0.0f;
+
+  for (const JPH::BodyID& bodyId : m_pRagdoll->GetBodyIDs())
+  {
+    JPH::BodyLockRead bodyRead(m_pJoltSystem->GetBodyLockInterface(), bodyId);
+    if (!bodyRead.Succeeded() || !bodyRead.GetBody().IsDynamic())
+      continue;
+
+    const float fLimbMass = 1.0f / bodyRead.GetBody().GetMotionProperties()->GetInverseMass();
+    vMomentum += bodyRead.GetBody().GetLinearVelocity() * fLimbMass;
+    fMass += fLimbMass;
+  }
+
+  return fMass > 0.0f ? plJoltConversionUtils::ToVec3(vMomentum / fMass) : plVec3::MakeZero();
+}
+
 void plJoltRagdollComponent::OnAnimationPoseUpdated(plMsgAnimationPoseUpdated& ref_poseMsg)
 {
   if (!IsActiveAndSimulating())
@@ -599,9 +794,38 @@ void plJoltRagdollComponent::OnAnimationPoseUpdated(plMsgAnimationPoseUpdated& r
   if (ref_poseMsg.m_pRootTransform == nullptr)
     return;
 
+  // poses are sent to all child objects as well, so this may be the pose of a parent with another skeleton
+  if (ref_poseMsg.m_pSkeleton != nullptr && !HasSameJoints(*ref_poseMsg.m_pSkeleton))
+    return;
+
   m_CurrentLimbTransforms = ref_poseMsg.m_ModelTransforms;
   m_PendingRootTransform = *ref_poseMsg.m_pRootTransform;
   m_bPendingPose = true;
+}
+
+bool plJoltRagdollComponent::HasSameJoints(const plSkeleton& skeleton) const
+{
+  // CreatePendingLimbs() asks for the skeleton and reports it, if there is none
+  if (!m_hSkeleton.IsValid())
+    return true;
+
+  plResourceLock<plSkeletonResource> pSkeleton(m_hSkeleton, plResourceAcquireMode::BlockTillLoaded);
+  const plSkeleton& ownSkeleton = pSkeleton->GetDescriptor().m_Skeleton;
+
+  if (&ownSkeleton == &skeleton)
+    return true;
+
+  if (ownSkeleton.GetJointCount() != skeleton.GetJointCount())
+    return false;
+
+  for (plUInt16 uiJoint = 0; uiJoint < skeleton.GetJointCount(); ++uiJoint)
+  {
+    const bool bSameName = ownSkeleton.GetJointByIndex(uiJoint).GetName() == skeleton.GetJointByIndex(uiJoint).GetName();
+    if (!bSameName)
+      return false;
+  }
+
+  return true;
 }
 
 void plJoltRagdollComponent::CreatePendingLimbs()
@@ -762,7 +986,8 @@ void plJoltRagdollComponent::SendAnimationPoseMsg()
   poseMsg.m_pRootTransform = &rootTransform;
   poseMsg.m_pSkeleton = &pSkeleton->GetDescriptor().m_Skeleton;
 
-  GetOwner()->SendMessage(poseMsg);
+  // child meshes, hair and joint attachments follow the ragdoll the same way as they follow an animation
+  GetOwner()->SendMessageRecursive(poseMsg);
 }
 
 plVec3 plJoltRagdollComponent::RetrieveRagdollPose()
@@ -866,11 +1091,18 @@ void plJoltRagdollComponent::CreateLimbsFromPose(const plMsgAnimationPoseUpdated
   const plVec3 vObjectScale = GetOwner()->GetGlobalScaling();
   const float fObjectScale = plMath::Max(vObjectScale.x, vObjectScale.y, vObjectScale.z);
 
+  // a rebuild keeps the bodies of the living limbs and the IDs that other code may have stored
+  const bool bRebuild = m_pLivingLimbs != nullptr;
+
   plJoltWorldModule& worldModule = *GetWorld()->GetOrCreateModule<plJoltWorldModule>();
-  m_pJoltSystem = worldModule.GetJoltSystem(); // cache this for later
-  m_uiObjectFilterID = worldModule.CreateObjectFilterID();
-  m_uiJoltUserDataIndex = worldModule.AllocateUserData(m_pJoltUserData);
-  m_pJoltUserData->Init(this);
+
+  if (!bRebuild)
+  {
+    m_pJoltSystem = worldModule.GetJoltSystem(); // cache this for later
+    m_uiObjectFilterID = worldModule.CreateObjectFilterID();
+    m_uiJoltUserDataIndex = worldModule.AllocateUserData(m_pJoltUserData);
+    m_pJoltUserData->Init(this);
+  }
 
   plResourceLock<plSkeletonResource> pSkeletonResource(m_hSkeleton, plResourceAcquireMode::BlockTillLoaded);
 
@@ -889,7 +1121,9 @@ void plJoltRagdollComponent::CreateLimbsFromPose(const plMsgAnimationPoseUpdated
 
   if (ragdollSettings->mParts.empty())
   {
-    plLog::Warning("Ragdoll skeleton '{}' contains no usable collision limbs. Add collision geometry to the skeleton asset.", pSkeletonResource->GetResourceIdOrDescription());
+    if (m_SeveredJoints.IsEmpty())
+      plLog::Warning("Ragdoll skeleton '{}' contains no usable collision limbs. Add collision geometry to the skeleton asset.", pSkeletonResource->GetResourceIdOrDescription());
+
     DestroyAllLimbs();
     return;
   }
@@ -897,11 +1131,20 @@ void plJoltRagdollComponent::CreateLimbsFromPose(const plMsgAnimationPoseUpdated
   {
     const float fInitialMass = plJoltCore::GetWeightCategoryConfig().GetMassForWeightCategory(m_uiWeightCategory, 50.0f, m_fWeightMass, m_fWeightScale);
 
-    ApplyBodyMass(ragdollSettings, fInitialMass);
+    // severed limbs take their share of the mass with them
+    const float fLimbsLeft = static_cast<float>(ragdollSettings->mParts.size()) / CountLimbs(pSkeletonResource->GetDescriptor(), nullptr);
+
+    ApplyBodyMass(ragdollSettings, fInitialMass * fLimbsLeft);
   }
 
   SetupLimbJoints(pSkeletonResource.GetPointer(), ragdollSettings);
-  ApplyPartInitialVelocity(ragdollSettings);
+
+  bool bHasNewLimbs = true;
+
+  if (bRebuild)
+    bHasNewLimbs = StartNewLimbs(ragdollSettings);
+  else
+    ApplyPartInitialVelocity(ragdollSettings);
 
   if (m_bSelfCollision)
   {
@@ -909,7 +1152,10 @@ void plJoltRagdollComponent::CreateLimbsFromPose(const plMsgAnimationPoseUpdated
     ragdollSettings->DisableParentChildCollisions();
   }
 
-  ragdollSettings->Stabilize();
+  // living limbs already have balanced masses
+  if (bHasNewLimbs)
+    ragdollSettings->Stabilize();
+
   ragdollSettings->CalculateBodyIndexToConstraintIndex();
   ragdollSettings->CalculateConstraintIndexToBodyIdxPair();
 
@@ -925,7 +1171,128 @@ void plJoltRagdollComponent::CreateLimbsFromPose(const plMsgAnimationPoseUpdated
   m_pRagdoll->AddRef();
   m_pRagdoll->AddToPhysicsSystem(JPH::EActivation::Activate);
 
-  ApplyInitialImpulse(worldModule, pSkeletonResource->GetDescriptor().m_fMaxImpulse);
+  if (!bRebuild)
+    ApplyInitialImpulse(worldModule, pSkeletonResource->GetDescriptor().m_fMaxImpulse);
+}
+
+void plJoltRagdollComponent::RebuildLimbs()
+{
+  m_bRebuildLimbs = false;
+
+  if (!HasCreatedLimbs())
+    return;
+
+  plResourceLock<plSkeletonResource> pSkeletonResource(m_hSkeleton, plResourceAcquireMode::BlockTillLoaded);
+  const plSkeletonResourceDescriptor& desc = pSkeletonResource->GetDescriptor();
+
+  if (CountLimbs(desc, &m_SeveredJoints) == 0)
+  {
+    plLog::Warning("All limbs of the ragdoll on object '{}' are severed. Its bodies stay until the component is deactivated.", GetOwner()->GetName());
+    return;
+  }
+
+  // Limbs without a living body are created from the pose, so it has to match the bodies.
+  GetOwner()->SetGlobalPosition(RetrieveRagdollPose());
+
+  LivingLimbs livingLimbs;
+  CaptureLivingLimbs(livingLimbs);
+
+  // The constraint list of a ragdoll in the simulation must stay complete, so the whole ragdoll gets replaced.
+  m_pRagdoll->RemoveFromPhysicsSystem();
+  m_pRagdoll->Release();
+  m_pRagdoll = nullptr;
+
+  // the target pose belongs to the joints of the replaced ragdoll, and new joints start with their motors off
+  m_pSkeletonPose.Clear();
+  m_bIsPowered = false;
+
+  m_Limbs.Clear();
+
+  plMsgAnimationPoseUpdated pose;
+  pose.m_pRootTransform = &desc.m_RootTransform;
+  pose.m_pSkeleton = &desc.m_Skeleton;
+  pose.m_ModelTransforms = m_CurrentLimbTransforms;
+
+  m_pLivingLimbs = &livingLimbs;
+  CreateLimbsFromPose(pose);
+  m_pLivingLimbs = nullptr;
+}
+
+/// Jolt accepts no new body above its speed limits. Rounding leaves bodies that move at the limit a little above it.
+static void LimitVelocity(JPH::BodyCreationSettings& ref_body)
+{
+  auto Limit = [](JPH::Vec3& ref_vVelocity, float fMaxSpeed)
+  {
+    const float fSpeed = ref_vVelocity.Length();
+    if (fSpeed > fMaxSpeed)
+      ref_vVelocity *= fMaxSpeed / fSpeed;
+  };
+
+  Limit(ref_body.mLinearVelocity, ref_body.mMaxLinearVelocity * 0.99f);
+  Limit(ref_body.mAngularVelocity, ref_body.mMaxAngularVelocity * 0.99f);
+}
+
+void plJoltRagdollComponent::CaptureLivingLimbs(LivingLimbs& out_limbs) const
+{
+  const plUInt32 uiPartCount = static_cast<plUInt32>(m_pRagdoll->GetBodyCount());
+
+  out_limbs.m_JointToPart = m_Limbs;
+  out_limbs.m_Parts.resize(uiPartCount);
+
+  for (plUInt32 uiPart = 0; uiPart < uiPartCount; ++uiPart)
+  {
+    LivingLimb& limb = out_limbs.m_Parts[uiPart];
+
+    {
+      JPH::BodyLockRead bodyLock(m_pJoltSystem->GetBodyLockInterface(), m_pRagdoll->GetBodyID(uiPart));
+      PL_ASSERT_DEV(bodyLock.Succeeded(), "The body of a ragdoll limb is gone.");
+
+      limb.m_Body = bodyLock.GetBody().GetBodyCreationSettings();
+      LimitVelocity(limb.m_Body);
+    }
+
+    const int iConstraint = m_pRagdoll->GetRagdollSettings()->GetConstraintIndexForBodyIndex(uiPart);
+    if (iConstraint >= 0)
+      limb.m_pJointToParent = CopyLimbJoint(*m_pRagdoll->GetConstraint(iConstraint));
+  }
+}
+
+const plJoltRagdollComponent::LivingLimb* plJoltRagdollComponent::FindLivingLimb(plUInt32 uiJoint) const
+{
+  if (m_pLivingLimbs == nullptr)
+    return nullptr;
+
+  const plUInt16 uiPart = m_pLivingLimbs->m_JointToPart[uiJoint].m_uiPartIndex;
+  return uiPart != plInvalidJointIndex ? &m_pLivingLimbs->m_Parts[uiPart] : nullptr;
+}
+
+/// Limbs that come back to a running ragdoll move along with their parent. Returns whether there are any.
+bool plJoltRagdollComponent::StartNewLimbs(JPH::RagdollSettings* pRagdollSettings) const
+{
+  bool bHasNewLimbs = false;
+
+  for (plUInt32 uiJoint = 0; uiJoint < m_Limbs.GetCount(); ++uiJoint)
+  {
+    const plUInt16 uiPart = m_Limbs[uiJoint].m_uiPartIndex;
+
+    if (uiPart == plInvalidJointIndex || FindLivingLimb(uiJoint) != nullptr)
+      continue;
+
+    bHasNewLimbs = true;
+
+    const int iParentPart = pRagdollSettings->mSkeleton->GetJoint(uiPart).mParentJointIndex;
+    if (iParentPart < 0)
+      continue;
+
+    const JPH::RagdollSettings::Part& parent = pRagdollSettings->mParts[iParentPart];
+    JPH::RagdollSettings::Part& part = pRagdollSettings->mParts[uiPart];
+
+    part.mLinearVelocity = parent.mLinearVelocity + parent.mAngularVelocity.Cross(JPH::Vec3(part.mPosition - parent.mPosition));
+    part.mAngularVelocity = parent.mAngularVelocity;
+    LimitVelocity(part);
+  }
+
+  return bHasNewLimbs;
 }
 
 void plJoltRagdollComponent::ConfigureRagdollPart(void* pRagdollSettingsPart, const plTransform& globalTransform, plUInt8 uiCollisionLayer, plJoltWorldModule& worldModule)
@@ -1082,6 +1449,10 @@ void plJoltRagdollComponent::ApplyBodyMass(JPH::RagdollSettings* pRagdollSetting
 
   for (auto& part : pRagdollSettings->mParts)
   {
+    // living limbs of a ragdoll that gets rebuilt keep theirs
+    if (part.mOverrideMassProperties == JPH::EOverrideMassProperties::MassAndInertiaProvided)
+      continue;
+
     part.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
     part.mMassPropertiesOverride.mMass = fPartMass;
   }
@@ -1114,7 +1485,7 @@ void plJoltRagdollComponent::CreateAllLimbs(const plSkeletonResource& skeletonRe
 
   for (const auto& geo : skeletonResource.GetDescriptor().m_Geometry)
   {
-    if (geo.m_Type == plSkeletonJointGeometryType::None)
+    if (geo.m_Type == plSkeletonJointGeometryType::None || m_SeveredJoints.IsSevered(skeletonResource.GetDescriptor().m_Skeleton, geo.m_uiAttachedToJoint))
       continue;
 
     if (geo.m_uiAttachedToJoint != uiLastLimbIdx)
@@ -1157,6 +1528,12 @@ void plJoltRagdollComponent::CreateLimb(const plSkeletonResource& skeletonResour
   m_Limbs[uiThisJointIdx].m_uiPartIndex = thisLimbInfo.m_uiJoltPartIndex;
 
   pRagdollSettings->mSkeleton->AddJoint(thisLimbJoint.GetName().GetData(), parentLimbInfo.m_uiJoltPartIndex != plInvalidJointIndex ? parentLimbInfo.m_uiJoltPartIndex : -1);
+
+  if (const LivingLimb* pLivingLimb = FindLivingLimb(uiThisJointIdx))
+  {
+    static_cast<JPH::BodyCreationSettings&>(pRagdollSettings->mParts[thisLimbInfo.m_uiJoltPartIndex]) = pLivingLimb->m_Body;
+    return;
+  }
 
   ComputeLimbGlobalTransform(thisLimbInfo.m_GlobalTransform, pose, uiThisJointIdx);
   ConfigureRagdollPart(&pRagdollSettings->mParts[thisLimbInfo.m_uiJoltPartIndex], thisLimbInfo.m_GlobalTransform, thisLimbJoint.GetCollisionLayer(), worldModule);
@@ -1367,6 +1744,13 @@ void plJoltRagdollComponent::SetupLimbJoints(const plSkeletonResource* pSkeleton
 
     if (thisLimb.m_uiPartIndex == plInvalidJointIndex)
       continue;
+
+    if (const LivingLimb* pLivingLimb = FindLivingLimb(uiLimbIdx))
+    {
+      // With its old anchors a joint that is overstretched at the moment can still recover. The parent of a living limb is alive as well.
+      pRagdollSettings->mParts[thisLimb.m_uiPartIndex].mToParent = static_cast<JPH::TwoBodyConstraintSettings*>(pLivingLimb->m_pJointToParent.GetPtr());
+      continue;
+    }
 
     const plSkeletonJoint& thisJoint = skeleton.GetJointByIndex(uiLimbIdx);
     plUInt16 uiParentLimb = thisJoint.GetParentIndex();

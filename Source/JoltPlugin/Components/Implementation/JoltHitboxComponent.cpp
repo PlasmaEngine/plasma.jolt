@@ -13,7 +13,7 @@
 #include <RendererCore/AnimationSystem/SkeletonResource.h>
 
 // clang-format off
-PL_BEGIN_COMPONENT_TYPE(plJoltHitboxComponent, 2, plComponentMode::Dynamic)
+PL_BEGIN_COMPONENT_TYPE(plJoltHitboxComponent, 3, plComponentMode::Dynamic)
 {
   PL_BEGIN_PROPERTIES
   {
@@ -30,6 +30,10 @@ PL_BEGIN_COMPONENT_TYPE(plJoltHitboxComponent, 2, plComponentMode::Dynamic)
   {
     PL_SCRIPT_FUNCTION_PROPERTY(GetObjectFilterID),
     PL_SCRIPT_FUNCTION_PROPERTY(RecreatePhysicsShapes),
+    PL_SCRIPT_FUNCTION_PROPERTY(Reflection_SetSeveredJoints, In, "JointNames"),
+    PL_SCRIPT_FUNCTION_PROPERTY(SeverJoint, In, "sJointName"),
+    PL_SCRIPT_FUNCTION_PROPERTY(ClearSeveredJoints),
+    PL_SCRIPT_FUNCTION_PROPERTY(IsJointSevered, In, "sJointName"),
   }
   PL_END_FUNCTIONS;
   PL_BEGIN_ATTRIBUTES
@@ -51,16 +55,24 @@ void plJoltHitboxComponent::SerializeComponent(plWorldWriter& inout_stream) cons
 
   s << m_bQueryShapeOnly;
   s << m_UpdateThreshold;
+
+  // version 3
+  m_SeveredJoints.Save(s);
 }
 
 void plJoltHitboxComponent::DeserializeComponent(plWorldReader& inout_stream)
 {
   SUPER::DeserializeComponent(inout_stream);
-  // const plUInt32 uiVersion = inout_stream.GetComponentTypeVersion(GetStaticRTTI());
+  const plUInt32 uiVersion = inout_stream.GetComponentTypeVersion(GetStaticRTTI());
   auto& s = inout_stream.GetStream();
 
   s >> m_bQueryShapeOnly;
   s >> m_UpdateThreshold;
+
+  if (uiVersion >= 3)
+  {
+    m_SeveredJoints.Load(s);
+  }
 }
 
 void plJoltHitboxComponent::OnSimulationStarted()
@@ -85,6 +97,9 @@ void plJoltHitboxComponent::OnDeactivated()
 
 void plJoltHitboxComponent::OnAnimationPoseUpdated(plMsgAnimationPoseUpdated& ref_msg)
 {
+  if (!IsPoseOfShapes(ref_msg))
+    return;
+
   if (m_UpdateThreshold.IsPositive())
   {
     const plTime tNow = GetWorld()->GetClock().GetAccumulatedTime();
@@ -117,16 +132,128 @@ void plJoltHitboxComponent::OnAnimationPoseUpdated(plMsgAnimationPoseUpdated& re
 
 void plJoltHitboxComponent::RecreatePhysicsShapes()
 {
-  plMsgQueryAnimationSkeleton msg;
-  GetOwner()->SendMessage(msg);
+  const plSkeletonResourceHandle hSkeleton = FindSkeleton();
 
-  if (!msg.m_hSkeleton.IsValid())
+  if (!hSkeleton.IsValid())
     return;
 
   DestroyPhysicsShapes();
-  CreatePhysicsShapes(msg.m_hSkeleton);
+  CreatePhysicsShapes(hSkeleton);
 
   m_LastUpdate = plTime::MakeZero();
+}
+
+void plJoltHitboxComponent::SetSkeleton(const plSkeletonResourceHandle& hSkeleton)
+{
+  m_hSkeleton = hSkeleton;
+}
+
+plSkeletonResourceHandle plJoltHitboxComponent::FindSkeleton() const
+{
+  if (m_hSkeleton.IsValid())
+    return m_hSkeleton;
+
+  // the mesh only answers through a non-const message handler
+  plMsgQueryAnimationSkeleton msg;
+  const_cast<plGameObject*>(GetOwner())->SendMessage(msg);
+
+  return msg.m_hSkeleton;
+}
+
+void plJoltHitboxComponent::SetSeveredJoints(plArrayPtr<const plHashedString> joints)
+{
+  if (m_SeveredJoints.Set(joints))
+    UpdateSeveredShapes();
+}
+
+void plJoltHitboxComponent::Reflection_SetSeveredJoints(const plVariantArray& joints)
+{
+  if (m_SeveredJoints.Set(joints))
+    UpdateSeveredShapes();
+}
+
+void plJoltHitboxComponent::SeverJoint(const plHashedString& sJointName)
+{
+  if (m_SeveredJoints.Add(sJointName))
+    UpdateSeveredShapes();
+}
+
+void plJoltHitboxComponent::ClearSeveredJoints()
+{
+  if (m_SeveredJoints.Clear())
+    UpdateSeveredShapes();
+}
+
+bool plJoltHitboxComponent::IsJointSevered(const plHashedString& sJointName) const
+{
+  if (m_SeveredJoints.IsEmpty())
+    return false;
+
+  const plSkeletonResourceHandle hSkeleton = FindSkeleton();
+
+  if (!hSkeleton.IsValid())
+    return m_SeveredJoints.IsSevered(nullptr, sJointName);
+
+  plResourceLock<plSkeletonResource> pSkeleton(hSkeleton, plResourceAcquireMode::BlockTillLoaded);
+  return m_SeveredJoints.IsSevered(&pSkeleton->GetDescriptor().m_Skeleton, sJointName);
+}
+
+void plJoltHitboxComponent::UpdateSeveredShapes()
+{
+  // Without the ID the shapes were not created yet. They consider the severed joints when they are.
+  if (m_uiObjectFilterID == plInvalidIndex)
+    return;
+
+  const plSkeletonResourceHandle hSkeleton = FindSkeleton();
+
+  if (!hSkeleton.IsValid())
+    return;
+
+  {
+    plResourceLock<plSkeletonResource> pSkeleton(hSkeleton, plResourceAcquireMode::BlockTillLoaded);
+
+    for (plUInt32 i = m_Shapes.GetCount(); i > 0; --i)
+    {
+      const Shape& shape = m_Shapes[i - 1];
+
+      if (m_SeveredJoints.IsSevered(pSkeleton->GetDescriptor().m_Skeleton, shape.m_uiAttachedToBone))
+      {
+        GetWorld()->DeleteObjectDelayed(shape.m_hActorObject);
+        m_Shapes.RemoveAtAndSwap(i - 1);
+      }
+    }
+  }
+
+  CreatePhysicsShapes(hSkeleton);
+
+  // the next pose moves the new shapes into place
+  m_LastUpdate = plTime::MakeZero();
+}
+
+bool plJoltHitboxComponent::HasShapeForGeometry(plUInt32 uiGeometryIndex) const
+{
+  for (const auto& shape : m_Shapes)
+  {
+    if (shape.m_uiGeometryIndex == uiGeometryIndex)
+      return true;
+  }
+
+  return false;
+}
+
+bool plJoltHitboxComponent::IsPoseOfShapes(const plMsgAnimationPoseUpdated& msg) const
+{
+  // poses are sent to all child objects as well, so this may be the pose of a parent with another skeleton
+  for (const auto& shape : m_Shapes)
+  {
+    if (shape.m_uiAttachedToBone >= msg.m_ModelTransforms.GetCount())
+      return false;
+
+    if (msg.m_pSkeleton != nullptr && !(msg.m_pSkeleton->GetJointByIndex(shape.m_uiAttachedToBone).GetName() == shape.m_sJoint))
+      return false;
+  }
+
+  return true;
 }
 
 void plJoltHitboxComponent::CreatePhysicsShapes(const plSkeletonResourceHandle& hSkeleton)
@@ -135,11 +262,13 @@ void plJoltHitboxComponent::CreatePhysicsShapes(const plSkeletonResourceHandle& 
 
   const auto& desc = pSkeleton->GetDescriptor();
 
-  PL_ASSERT_DEV(m_Shapes.IsEmpty(), "");
   m_Shapes.Reserve(desc.m_Geometry.GetCount());
 
-  plJoltWorldModule* pModule = GetWorld()->GetOrCreateModule<plJoltWorldModule>();
-  m_uiObjectFilterID = pModule->CreateObjectFilterID();
+  if (m_uiObjectFilterID == plInvalidIndex)
+  {
+    plJoltWorldModule* pModule = GetWorld()->GetOrCreateModule<plJoltWorldModule>();
+    m_uiObjectFilterID = pModule->CreateObjectFilterID();
+  }
 
   const auto srcBoneDir = pSkeleton->GetDescriptor().m_Skeleton.m_BoneDirection;
   const plQuat qBoneDirAdjustment = plBasisAxis::GetBasisRotation(plBasisAxis::PositiveX, srcBoneDir);
@@ -155,6 +284,9 @@ void plJoltHitboxComponent::CreatePhysicsShapes(const plSkeletonResourceHandle& 
     const auto& geo = desc.m_Geometry[idx];
 
     if (geo.m_Type == plSkeletonJointGeometryType::None)
+      continue;
+
+    if (HasShapeForGeometry(idx) || m_SeveredJoints.IsSevered(desc.m_Skeleton, geo.m_uiAttachedToJoint))
       continue;
 
     if (geo.m_Type != plSkeletonJointGeometryType::Sphere && geo.m_Type != plSkeletonJointGeometryType::Box &&
@@ -206,6 +338,8 @@ void plJoltHitboxComponent::CreatePhysicsShapes(const plSkeletonResourceHandle& 
       }
     }
 
+    shape.m_uiGeometryIndex = idx;
+    shape.m_sJoint = joint.GetName();
     shape.m_uiAttachedToBone = geo.m_uiAttachedToJoint;
     shape.m_vOffsetPos = /*boneTrans.GetTranslationVector() +*/ qFinalBoneRot * geo.m_Transform.m_vPosition;
     shape.m_qOffsetRot = qFinalBoneRot * geo.m_Transform.m_qRotation;

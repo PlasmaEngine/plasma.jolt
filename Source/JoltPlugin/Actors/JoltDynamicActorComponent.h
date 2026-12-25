@@ -114,6 +114,30 @@ public:
   void SetUseCustomCoM(bool b) { SetUserFlag(0, b); }     // [ property ]
   bool GetUseCustomCoM() const { return GetUserFlag(0); } // [ property ]
 
+  /// \brief Sets the velocity of the center-of-mass that the body starts with.
+  ///
+  /// Only has an effect when it is called before the simulation starts for this component. It is not serialized.
+  void SetInitialVelocity(const plVec3& vLinear, const plVec3& vAngular);
+
+  /// \brief The body never moves or turns faster than this, no matter how hard it is pushed. Zero sets no limit.
+  ///
+  /// The speed is in meters per second, the spin in radians per second.
+  /// Only has an effect when it is called before the simulation starts for this component. It is not serialized.
+  void SetMaxSpeed(float fSpeed, plUInt8 uiSpin)
+  {
+    m_fMaxSpeed = fSpeed;
+    m_uiMaxSpin = uiSpin;
+  }
+
+  /// \brief Whether the body collides with the same types of objects as a ragdoll does.
+  ///
+  /// Such a body rests on static and dynamic objects, but characters walk through it, instead of being blocked by it or pushing it.
+  /// Scene queries find it as plPhysicsShapeType::Ragdoll.
+  ///
+  /// Only has an effect when it is called before the simulation starts for this component. It is not serialized.
+  void SetCollideLikeRagdoll(bool b) { SetUserFlag(1, b); }
+  bool GetCollideLikeRagdoll() const { return GetUserFlag(1); }
+
   /// \brief Adds a physics impulse to this body at the given location.
   ///
   /// An impulse is a force that is applied only once, e.g. a sudden push.
@@ -173,6 +197,8 @@ protected:
   plVec3 m_SaveAngularVelocity = plVec3::MakeZero();
 
   bool m_bKinematic = false;
+  plUInt8 m_uiMaxSpin = 0;
+  plFloat16 m_fMaxSpeed = 0.0f;
   float m_fGravityFactor = 1.0f; // [ property ]
 
   plSmallArray<plComponentHandle, 1> m_Constraints;

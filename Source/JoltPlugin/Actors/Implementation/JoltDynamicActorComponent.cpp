@@ -289,6 +289,22 @@ void plJoltDynamicActorComponent::SetGravityFactor(float fFactor)
   }
 }
 
+static plVec3 ClampVelocity(const plVec3& vVelocity, float fMaxSpeed)
+{
+  const float fSpeed = vVelocity.GetLength();
+  return fSpeed > fMaxSpeed ? vVelocity * (fMaxSpeed / fSpeed) : vVelocity;
+}
+
+void plJoltDynamicActorComponent::SetInitialVelocity(const plVec3& vLinear, const plVec3& vAngular)
+{
+  PL_ASSERT_DEV(vLinear.IsValid() && vAngular.IsValid(), "Invalid initial velocity.");
+
+  // Jolt doesn't accept bodies that start out faster than their speed limit
+  JPH::BodyCreationSettings limits;
+  m_SaveLinearVelocity = ClampVelocity(vLinear, limits.mMaxLinearVelocity * 0.99f);
+  m_SaveAngularVelocity = ClampVelocity(vAngular, limits.mMaxAngularVelocity * 0.99f);
+}
+
 void plJoltDynamicActorComponent::OnSaveGameRigidBody(plMsgSaveGameRigidBody& message)
 {
   if (message.m_bHandled)
@@ -347,12 +363,17 @@ void plJoltDynamicActorComponent::OnSimulationStarted()
 
   const float fInitialMass = plJoltCore::GetWeightCategoryConfig().GetMassForWeightCategory(m_uiWeightCategory, 10.0f, m_fWeightMass, m_fWeightScale);
 
-  bodyCfg.mLinearVelocity = plJoltConversionUtils::ToVec3(m_SaveLinearVelocity);
-  bodyCfg.mAngularVelocity = plJoltConversionUtils::ToVec3(m_SaveAngularVelocity);
+  if (m_fMaxSpeed > 0.0f)
+    bodyCfg.mMaxLinearVelocity = m_fMaxSpeed;
+  if (m_uiMaxSpin > 0)
+    bodyCfg.mMaxAngularVelocity = m_uiMaxSpin;
+
+  bodyCfg.mLinearVelocity = plJoltConversionUtils::ToVec3(ClampVelocity(m_SaveLinearVelocity, bodyCfg.mMaxLinearVelocity * 0.99f));
+  bodyCfg.mAngularVelocity = plJoltConversionUtils::ToVec3(ClampVelocity(m_SaveAngularVelocity, bodyCfg.mMaxAngularVelocity * 0.99f));
   bodyCfg.mPosition = plJoltConversionUtils::ToVec3(trans.m_Position);
   bodyCfg.mRotation = plJoltConversionUtils::ToQuat(trans.m_Rotation).Normalized();
   bodyCfg.mMotionType = m_bKinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic;
-  bodyCfg.mObjectLayer = plJoltCollisionFiltering::ConstructObjectLayer(m_uiCollisionLayer, plJoltBroadphaseLayer::Dynamic);
+  bodyCfg.mObjectLayer = plJoltCollisionFiltering::ConstructObjectLayer(m_uiCollisionLayer, GetCollideLikeRagdoll() ? plJoltBroadphaseLayer::Ragdoll : plJoltBroadphaseLayer::Dynamic);
   bodyCfg.mMotionQuality = m_bCCD ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete;
   bodyCfg.mAllowSleeping = m_bAllowSleeping;
   bodyCfg.mLinearDamping = m_fLinearDamping;
@@ -386,6 +407,10 @@ void plJoltDynamicActorComponent::OnSimulationStarted()
   PL_ASSERT_DEV(pBody != nullptr, "Jolt body creation failed. You need to increase the maximum number of bodies.");
 
   m_uiJoltBodyID = pBody->GetID().GetIndexAndSequenceNumber();
+
+  // only for this start, not when the component is switched off and on again
+  m_SaveLinearVelocity.SetZero();
+  m_SaveAngularVelocity.SetZero();
 
   pModule->QueueBodyToAdd(pBody, !m_bStartAsleep);
 
