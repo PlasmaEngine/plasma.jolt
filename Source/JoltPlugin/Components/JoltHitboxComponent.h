@@ -4,6 +4,7 @@
 #include <Core/World/Component.h>
 #include <Core/World/World.h>
 #include <JoltPlugin/JoltPluginDLL.h>
+#include <JoltPlugin/Utilities/JoltSeveredJoints.h>
 
 struct plMsgAnimationPoseUpdated;
 
@@ -60,6 +61,30 @@ public:
   /// be deleted as well. So any 'attachments' will disappear.
   void RecreatePhysicsShapes(); // [ scriptable ]
 
+  /// \brief Uses the shapes of this skeleton instead of those of the animated mesh's skeleton.
+  ///
+  /// It must have the same joints as the mesh's skeleton, for example one from plJoltSkeletonFitter.
+  /// If the shapes exist already, call RecreatePhysicsShapes() afterwards. The skeleton is not serialized.
+  void SetSkeleton(const plSkeletonResourceHandle& hSkeleton);
+
+  /// \brief Replaces the list of joints at which the character lost a limb. Everything below such a joint is gone as well.
+  ///
+  /// Severed limbs have no shapes, so raycasts and scene queries pass through. Joints that are not in the list anymore get their
+  /// shapes back with the next pose. All other shapes stay as they are.
+  ///
+  /// This can be called at any time and the list is kept when the component is deactivated and activated again.
+  void SetSeveredJoints(plArrayPtr<const plHashedString> joints);
+  plArrayPtr<const plHashedString> GetSeveredJoints() const { return m_SeveredJoints.GetJoints(); }
+
+  /// \brief Adds one joint to the severed joints. See SetSeveredJoints().
+  void SeverJoint(const plHashedString& sJointName); // [ scriptable ]
+
+  /// \brief Gives the character all its limbs back.
+  void ClearSeveredJoints(); // [ scriptable ]
+
+  /// \brief Whether the joint itself or any joint above it is severed.
+  bool IsJointSevered(const plHashedString& sJointName) const; // [ scriptable ]
+
 protected:
   void CreatePhysicsShapes(const plSkeletonResourceHandle& hSkeleton);
   void DestroyPhysicsShapes();
@@ -71,9 +96,24 @@ protected:
     plQuat m_qOffsetRot;
 
     plGameObjectHandle m_hActorObject;
+
+    plUInt32 m_uiGeometryIndex = plInvalidIndex;
+    plHashedString m_sJoint;
   };
 
+  /// Shared by all hit shapes. The component creates and frees it, the actors only use it.
   plUInt32 m_uiObjectFilterID = plInvalidIndex;
   plTime m_LastUpdate;
   plDynamicArray<Shape> m_Shapes;
+
+private:
+  void Reflection_SetSeveredJoints(const plVariantArray& joints); // [ scriptable ]
+
+  plSkeletonResourceHandle FindSkeleton() const;
+  void UpdateSeveredShapes();
+  bool HasShapeForGeometry(plUInt32 uiGeometryIndex) const;
+  bool IsPoseOfShapes(const plMsgAnimationPoseUpdated& msg) const;
+
+  plSkeletonResourceHandle m_hSkeleton;
+  plJoltSeveredJoints m_SeveredJoints;
 };

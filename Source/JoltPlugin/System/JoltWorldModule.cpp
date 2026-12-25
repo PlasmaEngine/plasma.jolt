@@ -815,12 +815,21 @@ void plJoltWorldModule::StartSimulation(const plWorldModule::UpdateContext& cont
     pTriggerManager->UpdateMovingTriggers();
   }
 
-  if (plJoltRagdollComponentManager* pRagdollManager = GetWorld()->GetComponentManager<plJoltRagdollComponentManager>())
+  plJoltRagdollComponentManager* pRagdollManager = GetWorld()->GetComponentManager<plJoltRagdollComponentManager>();
+
+  if (pRagdollManager != nullptr)
   {
     pRagdollManager->DriveAnimatedRagdolls(m_SimulatedTimeStep);
   }
 
   ApplyImpulses();
+
+  if (pRagdollManager != nullptr)
+  {
+    // The bodies that replace the current ones start with their velocities, so the impulses have to be applied before.
+    pRagdollManager->ApplySeveredJoints();
+  }
+
   UpdateForces();
   UpdateConstraints();
 

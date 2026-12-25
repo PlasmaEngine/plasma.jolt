@@ -48,6 +48,8 @@ public:
   plUInt8 m_uiCollisionLayer = 0; // [ property ]
 
   /// \brief Sets the object filter ID to use. This can only be set right after creation, before the component gets activated.
+  ///
+  /// The ID stays the property of the caller, so several actors can share it. The caller has to free it.
   void SetInitialObjectFilterID(plUInt32 uiObjectFilterID);
 
   /// \brief The object filter ID can be used to ignore collisions specifically with this one object.
@@ -65,6 +67,10 @@ protected:
   plResult CreateShape(JPH::BodyCreationSettings* pSettings, float fDensity, const plJoltMaterial* pMaterial);
 
   virtual void CreateShapes(plDynamicArray<plJoltSubShape>& out_Shapes, const plTransform& rootTransform, float fDensity, const plJoltMaterial* pMaterial) {}
+
+  /// Whether this actor created its object filter ID itself and has to free it.
+  /// Sits in the padding behind m_uiCollisionLayer, so the layout of the derived actors does not depend on it.
+  bool m_bOwnsObjectFilterID = false;
 
   plUInt32 m_uiUserDataIndex = plInvalidIndex;
   plUInt32 m_uiJoltBodyID = plInvalidIndex;
