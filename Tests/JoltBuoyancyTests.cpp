@@ -19,11 +19,15 @@ public:
   virtual bool TrySampleSurface(const plWaterSurfaceQuery& query, plWaterSurfaceResult& out_result) const override
   {
     const float fDepth = -query.m_vPosition.z;
+#if defined(PL_WATER_QUERY_SUPPORTS_IMMERSION)
+    if (!query.AcceptsDepth(fDepth, fDepth >= 0.0f))
+#else
     if (plMath::Abs(fDepth) > query.m_fMaxVerticalDistance)
+#endif
       return false;
 
     out_result = plWaterSurfaceResult();
-    out_result.m_bContained = true;
+    out_result.m_bContained = fDepth >= 0.0f;
     out_result.m_fDepth = fDepth;
     return true;
   }
@@ -50,11 +54,11 @@ PL_BEGIN_DYNAMIC_REFLECTED_TYPE(TestWaterModule, 1, plRTTINoAllocator)
 PL_END_DYNAMIC_REFLECTED_TYPE;
 // clang-format on
 
-/// A heavy box with four pontoons that starts below the water surface.
+/// A heavy box with five pontoons that starts below the water surface.
 class Boat
 {
 public:
-  explicit Boat(float fFrameRate)
+  explicit Boat(float fFrameRate, float fStartHeight = -1.0f)
     : m_World(fFrameRate)
   {
     {
@@ -62,7 +66,7 @@ public:
       m_World.GetWorld().GetOrCreateModule<TestWaterModule>();
     }
 
-    m_pObject = m_World.AddDynamicBox(plVec3(0, 0, -1.0f), plVec3(1.0f, 1.0f, 0.5f));
+    m_pObject = m_World.AddDynamicBox(plVec3(0, 0, fStartHeight), plVec3(1.0f, 1.0f, 0.5f));
 
     PL_LOCK(m_World.GetWorld().GetWriteMarker());
 
@@ -138,6 +142,19 @@ PL_CREATE_SIMPLE_TEST(JoltBuoyancy, BoatFloats)
 {
   TestBoatFloats();
 }
+
+#if defined(PL_WATER_QUERY_SUPPORTS_IMMERSION)
+PL_CREATE_SIMPLE_TEST(JoltBuoyancy, DeeplySubmergedBoat)
+{
+  Boat boat(60.0f, -5.0f);
+  boat.ScaleLiftToMass();
+  boat.m_World.Step(3);
+  CheckNear(boat.m_pBuoyancy->GetImmersion(), 1.0f, 0.001f, "pontoons below the old four-radius cutoff are fully immersed");
+  const float fStart = boat.Height();
+  boat.m_World.StepSeconds(0.5f);
+  Check(boat.Height() > fStart, "a fully immersed buoyant object rises");
+}
+#endif
 
 PL_CREATE_SIMPLE_TEST(JoltBuoyancy, BuoyancyIsFrameRateIndependent)
 {
