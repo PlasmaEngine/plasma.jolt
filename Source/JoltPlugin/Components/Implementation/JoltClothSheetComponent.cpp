@@ -52,6 +52,7 @@ PL_BEGIN_COMPONENT_TYPE(plJoltClothSheetComponent, 4, plComponentMode::Static)
     PL_END_ATTRIBUTES;
     PL_BEGIN_MESSAGEHANDLERS
     {
+      PL_MESSAGE_HANDLER(plMsgUpdateLocalBounds, OnUpdateLocalBounds),
       PL_MESSAGE_HANDLER(plMsgExtractRenderData, OnMsgExtractRenderData),
     }
     PL_END_MESSAGEHANDLERS;
@@ -174,6 +175,8 @@ void plJoltClothSheetComponent::OnMsgExtractRenderData(plMsgExtractRenderData& m
 
   plCustomMeshRenderData* pRenderData = msg.m_pRenderDataManager->CreateRenderDataForThisFrame<plCustomMeshRenderData>(GetOwner());
   {
+    // The cloth moves while its object stays put.
+    pRenderData->m_Flags.Add(plRenderData::Flags::Dynamic);
     pRenderData->m_uiNumInstances = 1;
     pRenderData->m_DataOffsets.m_uiInstance = m_InstanceDataOffset.m_uiOffset;
     pRenderData->m_hInstanceDataBuffer = hInstanceDataBuffer;
