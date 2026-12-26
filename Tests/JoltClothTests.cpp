@@ -2,22 +2,30 @@
 #include <TestFramework/Utilities/TestLogInterface.h>
 #include <Foundation/IO/MemoryStream.h>
 #include <Foundation/IO/OSFile.h>
+#include <Foundation/System/EnvironmentVariableUtils.h>
 #include <Foundation/Threading/JobSystem.h>
 #include <Foundation/Time/Stopwatch.h>
 #include <Foundation/Utilities/AssetFileHeader.h>
 #include <Foundation/Utilities/CommandLineOptions.h>
 #include <Core/ResourceManager/ResourceManager.h>
 #include <Foundation/Configuration/CVar.h>
+#include <Foundation/Configuration/Plugin.h>
+#include <Foundation/Configuration/Startup.h>
+#include <Foundation/Memory/FrameAllocator.h>
 #include <JoltPlugin/CharacterCloth/JoltBoneChainComponent.h>
 #include <JoltPlugin/CharacterCloth/JoltCharacterClothComponent.h>
 #include <JoltPlugin/CharacterCloth/JoltClothBuilder.h>
 #include <JoltPlugin/CharacterCloth/JoltClothInstance.h>
 #include <JoltPlugin/CharacterCloth/JoltClothMapTools.h>
 #include <JoltPlugin/CharacterCloth/JoltClothStressTest.h>
+#include <JoltPlugin/Components/JoltClothSheetComponent.h>
 #include <JoltPlugin/System/JoltCollisionFiltering.h>
 #include <RendererCore/AnimationSystem/SkeletonBuilder.h>
 #include <RendererCore/AnimationSystem/SkeletonResource.h>
 #include <RendererCore/Meshes/MeshResourceDescriptor.h>
+#include <RendererCore/ShaderCompiler/ShaderManager.h>
+#include <RendererFoundation/Device/Device.h>
+#include <RendererFoundation/Device/DeviceFactory.h>
 
 using namespace JoltTest;
 
@@ -27,6 +35,60 @@ plCommandLineOptionBool opt_JoltClothWriteBaseline("_JoltTest", "-joltClothWrite
 
 namespace
 {
+  /// The renderer on the Null device, for components that create graphics resources. Declare it before the world.
+  class NullDevice
+  {
+  public:
+    ~NullDevice()
+    {
+      plPlugin::ClearPluginSearchRoots();
+
+      if (m_pDevice == nullptr)
+        return;
+
+      plFrameAllocator::Reset();
+      plStartup::ShutdownHighLevelSystems();
+      plResourceManager::FreeAllUnusedResources();
+
+      m_pDevice->Shutdown().IgnoreResult();
+      PL_DEFAULT_DELETE(m_pDevice);
+      plGALDevice::SetDefaultDevice(nullptr);
+    }
+
+    plResult Start()
+    {
+      // The renderer plugin is in the engine's binaries, which the test runs with on its library path.
+#if PL_ENABLED(PL_PLATFORM_WINDOWS)
+      const plString sLibraryPath = plEnvironmentVariableUtils::GetValueString("PATH");
+      const char* szSeparator = ";";
+#else
+      const plString sLibraryPath = plEnvironmentVariableUtils::GetValueString("LD_LIBRARY_PATH");
+      const char* szSeparator = ":";
+#endif
+      plHybridArray<plStringView, 64> directories;
+      sLibraryPath.Split(false, directories, szSeparator);
+      for (plStringView sDirectory : directories)
+        plPlugin::AddPluginSearchRoot(sDirectory);
+
+      const char* szShaderModel = "";
+      const char* szShaderCompiler = "";
+      plGALDeviceFactory::GetShaderModelAndCompiler("Null", szShaderModel, szShaderCompiler);
+      plShaderManager::Configure(szShaderModel, false);
+
+      m_pDevice = plGALDeviceFactory::CreateDevice("Null", plFoundation::GetDefaultAllocator(), plGALDeviceCreationDescription());
+      if (m_pDevice == nullptr)
+        return PL_FAILURE;
+
+      PL_SUCCEED_OR_RETURN(m_pDevice->Init());
+      plGALDevice::SetDefaultDevice(m_pDevice);
+
+      plStartup::StartupHighLevelSystems();
+      return PL_SUCCESS;
+    }
+
+    plGALDevice* m_pDevice = nullptr;
+  };
+
   /// A rectangular cape that hangs behind a character at the origin: X is forward, Y is right, Z is up.
   /// All its particles follow bone 0, so one matrix moves the whole collar.
   struct Cape
@@ -2025,6 +2087,50 @@ PL_CREATE_SIMPLE_TEST(JoltCloth, InstanceChurn)
 PL_CREATE_SIMPLE_TEST(JoltCloth, Component)
 {
   TestComponent();
+}
+
+/// A cloth sheet moves while its object stays put. In the static spatial category the renderer would cache its shadow and drop the
+/// shadows around it whenever its bounds change, which is every frame.
+PL_CREATE_SIMPLE_TEST(JoltCloth, SheetOnStaticObjectIsDynamicRenderData)
+{
+  // the sheet creates a mesh buffer
+  NullDevice device;
+  Check(device.Start().Succeeded(), "the Null graphics device starts");
+  if (device.m_pDevice == nullptr)
+    return;
+
+  World test;
+  plGameObject* pObject = nullptr;
+  {
+    PL_LOCK(test.GetWorld().GetWriteMarker());
+
+    plGameObjectDesc desc;
+    test.GetWorld().CreateObject(desc, pObject);
+
+    plJoltClothSheetComponent* pSheet = nullptr;
+    plJoltClothSheetComponent::CreateComponent(pObject, pSheet);
+    pSheet->SetSize(plVec2(1.0f, 1.0f));
+  }
+
+  auto CountObjects = [&](plSpatialData::Category category) -> plUInt32
+  {
+    plSpatialSystem::QueryParams params;
+    params.m_uiCategoryBitmask = category.GetBitmask();
+
+    plDynamicArray<plGameObject*> objects;
+    test.GetWorld().GetSpatialSystem()->FindObjectsInBox(plBoundingBox::MakeFromMinMax(plVec3(-5.0f), plVec3(5.0f)), params, objects);
+    return objects.GetCount();
+  };
+
+  test.Step(2);
+  const plBoundingBoxSphere startBounds = pObject->GetGlobalBounds();
+  test.Step(30);
+
+  PL_LOCK(test.GetWorld().GetWriteMarker());
+  Check(pObject->IsStatic(), "the cloth sheet leaves its object static");
+  Check(pObject->GetGlobalBounds() != startBounds, "the bounds follow the falling cloth");
+  Check(CountObjects(plDefaultSpatialDataCategories::RenderDynamic) == 1, "the cloth sheet is dynamic render data");
+  Check(CountObjects(plDefaultSpatialDataCategories::RenderStatic) == 0, "the cloth sheet is not static render data");
 }
 
 PL_CREATE_SIMPLE_TEST(JoltCloth, LodAndBudget)
