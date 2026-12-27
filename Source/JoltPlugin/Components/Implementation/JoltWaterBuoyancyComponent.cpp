@@ -165,6 +165,10 @@ void plJoltWaterBuoyancyComponent::ApplyBuoyancy(JPH::PhysicsSystem& joltSystem,
     plWaterSurfaceQuery query;
     query.m_vPosition = point;
     query.m_fMaxVerticalDistance = fRadius * 4.0f;
+#if defined(PL_WATER_QUERY_SUPPORTS_IMMERSION)
+    // Keep the original proximity band for older providers. A submerged pontoon still displaces water below that band.
+    query.m_Flags.Add(plWaterQueryFlags::IncludeSubmerged);
+#endif
 
     Sample sample;
     sample.m_vPoint = point;
