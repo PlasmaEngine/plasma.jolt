@@ -89,6 +89,8 @@ public:
   virtual plResult GetLocalBounds(plBoundingBoxSphere& ref_bounds, bool& ref_bAlwaysVisible, plMsgUpdateLocalBounds& ref_msg) override;
 
 private:
+  /// The sheet moves while its object stays put, so its bounds are dynamic on a static object too: cached shadows leave it out.
+  void OnUpdateLocalBounds(plMsgUpdateLocalBounds& msg) { AddDynamicLocalBounds(msg); }
   void OnMsgExtractRenderData(plMsgExtractRenderData& msg) const;
 
   //////////////////////////////////////////////////////////////////////////
