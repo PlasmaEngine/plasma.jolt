@@ -1,14 +1,24 @@
 name: jolt-tests
 
 # The engine repository's "Build and test" workflow is the gate: it builds JoltTest at the revision pinned in
-# Utilities/Scripts/TestPackages.json and runs it on Windows and Linux. This workflow is for a self-hosted Windows runner that has an
-# engine SDK (set the repository variable PLASMA_SDK_ROOT), and only runs when started by hand, including the ten minute R0 soak.
+# Utilities/Scripts/TestPackages.json and runs it on Windows and Linux. This workflow runs the
+# same checks from this repository against an engine SDK (the repository variable PLASMA_SDK_ROOT), started by hand, including the
+# ten minute R0 soak.
+#
+# Currently disabled: both jobs are skipped until the engine SDK is public. They are pinned to a standard GitHub-hosted runner, so
+# enabling them also needs a step that provides the SDK.
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   headless:
-    runs-on: [self-hosted, windows]
+    # Disabled until the engine SDK is public: package repositories must not reach a private one.
+    # Enabling this takes a code change on purpose; no variable, secret or manual run can do it.
+    if: ${{ false }}
+    runs-on: windows-latest
     env:
       PLASMA_SDK_ROOT: ${{ vars.PLASMA_SDK_ROOT }}
     steps:
@@ -24,7 +34,10 @@ jobs:
 
   r0-soak:
     # The R0 gate: ten minutes under the Debug allocator. Run on demand because of its length.
-    runs-on: [self-hosted, windows]
+    # Disabled until the engine SDK is public: package repositories must not reach a private one.
+    # Enabling this takes a code change on purpose; no variable, secret or manual run can do it.
+    if: ${{ false }}
+    runs-on: windows-latest
     env:
       PLASMA_SDK_ROOT: ${{ vars.PLASMA_SDK_ROOT }}
     steps:
